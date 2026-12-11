@@ -1,0 +1,124 @@
+package expo.modules.screentimeandroid
+
+import android.content.Context
+import android.content.Intent
+import android.content.pm.PackageManager
+import android.graphics.Bitmap
+import android.graphics.Canvas
+import android.graphics.drawable.BitmapDrawable
+import android.graphics.drawable.Drawable
+import android.net.Uri
+import android.os.Build
+import android.provider.Settings
+import android.util.Base64
+import expo.modules.kotlin.exception.Exceptions
+import expo.modules.kotlin.modules.Module
+import expo.modules.kotlin.modules.ModuleDefinition
+import java.io.ByteArrayOutputStream
+
+class ScreenTimeAndroidModule : Module() {
+  private val context: Context
+    get() = appContext.reactContext ?: throw Exceptions.ReactContextLost()
+
+  override fun definition() = ModuleDefinition {
+    Name("ScreenTimeAndroid")
+
+    Function("hasUsageAccess") {
+      UsageTracker.hasUsageAccess(context)
+    }
+
+    Function("hasOverlayPermission") {
+      Build.VERSION.SDK_INT < Build.VERSION_CODES.M || Settings.canDrawOverlays(context)
+    }
+
+    Function("openUsageAccessSettings") {
+      openSettings(Intent(Settings.ACTION_USAGE_ACCESS_SETTINGS))
+    }
+
+    Function("openOverlaySettings") {
+      openSettings(
+        Intent(Settings.ACTION_MANAGE_OVERLAY_PERMISSION, Uri.parse("package:" + context.packageName))
+      )
+    }
+
+    AsyncFunction("getInstalledApps") {
+      val pm = context.packageManager
+      val launcherIntent = Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_LAUNCHER)
+      val activities = if (Build.VERSION.SDK_INT >= 33) {
+        pm.queryIntentActivities(launcherIntent, PackageManager.ResolveInfoFlags.of(0L))
+      } else {
+        @Suppress("DEPRECATION")
+        pm.queryIntentActivities(launcherIntent, 0)
+      }
+      val own = context.packageName
+      activities
+        .mapNotNull { it.activityInfo }
+        .filter { it.packageName != own }
+        .distinctBy { it.packageName }
+        .map { info ->
+          mapOf(
+            "packageName" to info.packageName,
+            "label" to info.applicationInfo.loadLabel(pm).toString(),
+            "icon" to iconToDataUri(info.applicationInfo.loadIcon(pm))
+          )
+        }
+        .sortedBy { (it["label"] as String).lowercase() }
+    }
+
+    AsyncFunction("getUsedMinutes") { packages: List<String>, period: String ->
+      if (UsageTracker.hasUsageAccess(context)) {
+        val tracker = UsageTracker(context)
+        tracker.update(RulesStore.startOfPeriodMillis(period))
+        tracker.usedMillis(packages.toSet()) / 60_000.0
+      } else {
+        -1.0
+      }
+    }
+
+    Function("setRules") { packages: List<String>, limitMinutes: Int, period: String ->
+      RulesStore.saveRules(context, packages, limitMinutes, period)
+    }
+
+    Function("setBonus") { periodKey: String, bonusMinutes: Int ->
+      RulesStore.saveBonus(context, periodKey, bonusMinutes)
+    }
+
+    Function("startEnforcement") {
+      BlockerService.start(context)
+    }
+
+    Function("stopEnforcement") {
+      BlockerService.stop(context)
+    }
+  }
+
+  private fun openSettings(intent: Intent) {
+    val activity = appContext.currentActivity
+    if (activity != null) {
+      activity.startActivity(intent)
+    } else {
+      context.startActivity(intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+    }
+  }
+
+  private fun iconToDataUri(drawable: Drawable?): String? {
+    if (drawable == null) return null
+    return try {
+      val size = 96
+      val bitmap = if (drawable is BitmapDrawable && drawable.bitmap != null) {
+        Bitmap.createScaledBitmap(drawable.bitmap, size, size, true)
+      } else {
+        val bmp = Bitmap.createBitmap(size, size, Bitmap.Config.ARGB_8888)
+        val canvas = Canvas(bmp)
+        drawable.setBounds(0, 0, size, size)
+        drawable.draw(canvas)
+        bmp
+      }
+      val out = ByteArrayOutputStream()
+      bitmap.compress(Bitmap.CompressFormat.PNG, 100, out)
+      "data:image/png;base64," + Base64.encodeToString(out.toByteArray(), Base64.NO_WRAP)
+    } catch (t: Throwable) {
+      null
+    }
+  }
+}

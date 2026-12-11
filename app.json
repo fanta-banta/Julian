@@ -1,0 +1,61 @@
+{
+  "expo": {
+    "name": "Keine Zeit",
+    "slug": "keine-zeit",
+    "version": "1.0.0",
+    "orientation": "portrait",
+    "icon": "./assets/icon.png",
+    "userInterfaceStyle": "light",
+    "ios": {
+      "supportsTablet": false,
+      "bundleIdentifier": "de.keinezeit.app",
+      "infoPlist": {
+        "ITSAppUsesNonExemptEncryption": false
+      }
+    },
+    "web": {
+      "favicon": "./assets/favicon.png"
+    },
+    "plugins": [
+      [
+        "expo-build-properties",
+        {
+          "ios": {
+            "deploymentTarget": "16.4"
+          }
+        }
+      ],
+      [
+        "react-native-device-activity",
+        {
+          "appGroup": "group.de.keinezeit.app"
+        }
+      ],
+      [
+        "expo-secure-store",
+        {}
+      ]
+    ],
+    "primaryColor": "#1D2E4D",
+    "platforms": [
+      "ios",
+      "android",
+      "web"
+    ],
+    "android": {
+      "package": "de.keinezeit.app",
+      "adaptiveIcon": {
+        "backgroundColor": "#1D2E4D",
+        "foregroundImage": "./assets/android-icon-foreground.png",
+        "backgroundImage": "./assets/android-icon-background.png",
+        "monochromeImage": "./assets/android-icon-monochrome.png"
+      },
+      "predictiveBackGestureEnabled": false
+    },
+    "extra": {
+      "eas": {
+        "projectId": "6f994048-4efc-4c87-b06a-5bf2a5681507"
+      }
+    }
+  }
+}

@@ -1,0 +1,47 @@
+# Keine Zeit – nutz deine zeit.
+
+Expo-App (SDK 58, React Native, TypeScript), die die Bildschirmzeit junger Menschen begrenzt.
+
+## Funktionen
+- Apps auswählen, die begrenzt werden (iPhone: Apples Auswahlliste, Android: Liste aller installierten Apps)
+- Ausnahme-Apps, die nie gesperrt werden
+- Tageslimit **oder** Wochenguthaben (Montag–Sonntag, selbst einteilen)
+- 3 Tickets pro Woche, je +10 Minuten, einlösbar wenn die Zeit aufgebraucht ist
+- Hinweis vor dem Bestätigen: Änderungen erst nach Ablauf der folgenden Woche (danach nur mit dem Bildschirmcode der Eltern)
+- Bildschirmcode: 6 Ziffern, legt ein Elternteil bei der Einrichtung fest (nach 5 Fehlversuchen 15 Min. Pause)
+- Notfall per E-Mail: Kind bittet um mehr Zeit, Eltern entscheiden von überall über einen Link (Server: Supabase, Versand: GMX). Einrichtung: siehe EINRICHTUNG-EMAIL.md
+- Notfall vor Ort: Elternteil wählt die Minuten und gibt am Handy des Kindes den Bildschirmcode ein
+- Tickets löst das Kind ohne Code selbst ein (für die Zeit, in der gerade kein Elternteil da ist)
+- Vorschau-Modus in Expo Go / im Browser (sperrt nichts)
+
+## iPhone (iOS 16.4+) und Android (8+), kein Expo Go
+
+### iPhone
+Das echte Sperren nutzt Apples Screen Time API über `react-native-device-activity` und läuft nur als eigener Build.
+Dafür braucht ihr:
+1. Ein Apple-Developer-Konto (99 € pro Jahr).
+2. Apples **Family Controls (Distribution)**-Freigabe für `de.keinezeit.app` und die drei Erweiterungen
+   (`.ActivityMonitor`, `.ShieldAction`, `.ShieldConfiguration`):
+   https://developer.apple.com/contact/request/family-controls-distribution
+   Bis zur Freigabe geht nur ein lokaler Build mit Xcode auf einem Mac.
+3. Die Team-ID in `app.json` unter `ios.appleTeamId` eintragen.
+
+iOS gibt keine Minutenzahlen an Apps heraus; die App zeigt nur „läuft“ / „aufgebraucht“.
+
+### Android
+Eigenes Modul `modules/screen-time-android`: Nutzungszugriff (zählt die Minuten), ein Hintergrunddienst prüft alle
+2 Sekunden die geöffnete App und zeigt den Sperrbildschirm, sobald die Zeit aufgebraucht ist. Beim ersten Start
+erlaubt man „Nutzungszugriff“ und „Über anderen Apps einblenden“. Keine Freigabe von Google nötig, um die APK
+zu installieren und zu testen. Für den Play Store muss die Nutzung dieser Berechtigungen begründet werden.
+
+## Befehle
+```bash
+npm install
+npm test                 # 43 automatische Tests (App)
+npx deno test supabase/functions/keinezeit/handler.test.ts   # 5 Tests (Server)
+npm run typecheck        # Typprüfung
+npx expo start           # Vorschau in Expo Go
+npx expo run:ios --device                                        # lokaler Build auf dem iPhone (Mac + Xcode)
+npx eas-cli@latest build --platform ios --profile preview       # Cloud-Build, erst nach Apple-Freigabe
+npx eas-cli@latest build --platform android --profile preview   # Android-APK zum Installieren
+```

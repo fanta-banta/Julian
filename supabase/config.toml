@@ -1,0 +1,4 @@
+# Die Eltern-Seite und die App melden sich nicht bei Supabase an,
+# die Function prüft selbst (Geräte-Schlüssel bzw. Link-Token).
+[functions.keinezeit]
+verify_jwt = false

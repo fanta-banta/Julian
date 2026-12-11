@@ -1,0 +1,91 @@
+package expo.modules.screentimeandroid
+
+import android.app.Activity
+import android.content.Intent
+import android.graphics.Color
+import android.graphics.Typeface
+import android.graphics.drawable.GradientDrawable
+import android.os.Build
+import android.os.Bundle
+import android.util.TypedValue
+import android.view.Gravity
+import android.widget.Button
+import android.widget.LinearLayout
+import android.widget.TextView
+
+/** Vollbild-Sperre, die über einer gesperrten App erscheint. */
+class BlockActivity : Activity() {
+  override fun onCreate(savedInstanceState: Bundle?) {
+    super.onCreate(savedInstanceState)
+    val dp = { v: Int -> TypedValue.applyDimension(TypedValue.COMPLEX_UNIT_DIP, v.toFloat(), resources.displayMetrics).toInt() }
+
+    val root = LinearLayout(this).apply {
+      orientation = LinearLayout.VERTICAL
+      gravity = Gravity.CENTER
+      setPadding(dp(32), dp(32), dp(32), dp(32))
+      setBackgroundColor(Color.parseColor("#1D2E4D"))
+    }
+
+    root.addView(TextView(this).apply {
+      text = "Keine Zeit mehr"
+      setTextColor(Color.parseColor("#EFE6D2"))
+      setTextSize(TypedValue.COMPLEX_UNIT_SP, 30f)
+      typeface = Typeface.DEFAULT_BOLD
+      gravity = Gravity.CENTER
+    })
+    root.addView(TextView(this).apply {
+      text = "Deine Zeit für diese App ist aufgebraucht.\nNutz deine Zeit für etwas anderes – oder öffne Keine Zeit für ein Ticket oder den Notfallknopf."
+      setTextColor(Color.parseColor("#E6DCC6"))
+      setTextSize(TypedValue.COMPLEX_UNIT_SP, 16f)
+      gravity = Gravity.CENTER
+      setPadding(0, dp(16), 0, dp(32))
+    })
+
+    fun button(label: String, filled: Boolean, onClick: () -> Unit) = Button(this).apply {
+      text = label
+      isAllCaps = false
+      setTextSize(TypedValue.COMPLEX_UNIT_SP, 16f)
+      setTextColor(if (filled) Color.parseColor("#1D2E4D") else Color.parseColor("#E6DCC6"))
+      background = GradientDrawable().apply {
+        cornerRadius = dp(12).toFloat()
+        if (filled) setColor(Color.parseColor("#C9B68E")) else setStroke(dp(2), Color.parseColor("#C9B68E"))
+      }
+      setOnClickListener { onClick() }
+      layoutParams = LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, dp(52)).apply {
+        topMargin = dp(12)
+      }
+    }
+
+    root.addView(button("Keine Zeit öffnen (Ticket / Notfall)", true) { openMainApp() })
+    root.addView(button("Zum Startbildschirm", false) { goHome() })
+    setContentView(root)
+
+    // Ab Android 13: "Zurück" über den neuen Weg abfangen (onBackPressed wird dort nicht immer aufgerufen)
+    if (Build.VERSION.SDK_INT >= 33) {
+      onBackInvokedDispatcher.registerOnBackInvokedCallback(
+        android.window.OnBackInvokedDispatcher.PRIORITY_DEFAULT
+      ) { goHome() }
+    }
+  }
+
+  private fun openMainApp() {
+    val launch = packageManager.getLaunchIntentForPackage(packageName)
+    if (launch != null) {
+      launch.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP)
+      launch.putExtra("keineZeitOpenedFromBlock", true)
+      startActivity(launch)
+    }
+    finish()
+  }
+
+  private fun goHome() {
+    startActivity(Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_HOME).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+    finish()
+  }
+
+  @Deprecated("Deprecated in Java")
+  override fun onBackPressed() {
+    // Zurück führt nicht in die gesperrte App, sondern zum Startbildschirm.
+    goHome()
+  }
+}
