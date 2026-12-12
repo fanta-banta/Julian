@@ -1,9 +1,8 @@
-import { InstrumentSerif_400Regular } from '@expo-google-fonts/instrument-serif/400Regular';
-import { InstrumentSerif_400Regular_Italic } from '@expo-google-fonts/instrument-serif/400Regular_Italic';
 import { Manrope_400Regular } from '@expo-google-fonts/manrope/400Regular';
 import { Manrope_500Medium } from '@expo-google-fonts/manrope/500Medium';
 import { Manrope_600SemiBold } from '@expo-google-fonts/manrope/600SemiBold';
 import { Manrope_700Bold } from '@expo-google-fonts/manrope/700Bold';
+import { Manrope_800ExtraBold } from '@expo-google-fonts/manrope/800ExtraBold';
 import { useFonts } from 'expo-font';
 import { StatusBar } from 'expo-status-bar';
 import React, { useEffect, useMemo, useState } from 'react';
@@ -30,12 +29,11 @@ export default function App() {
   const [route, setRoute] = useState<Route>('loading');
   const [settings, setSettings] = useState<Settings | null>(null);
   const [fontsLoaded, fontError] = useFonts({
-    InstrumentSerif_400Regular,
-    InstrumentSerif_400Regular_Italic,
     Manrope_400Regular,
     Manrope_500Medium,
     Manrope_600SemiBold,
     Manrope_700Bold,
+    Manrope_800ExtraBold,
   });
 
   useEffect(() => {
@@ -99,9 +97,8 @@ export default function App() {
       content = (
         <SafeAreaView style={local.welcome} edges={['top', 'bottom']}>
           <View style={local.welcomeTop}>
-            <Logo size={88} />
-            <Text style={local.brand}>Keine{'\n'}Zeit</Text>
-            <View style={local.rule} />
+            <Logo size={84} />
+            <Text style={local.brand}>Keine Zeit</Text>
             <Text style={local.slogan}>nutz deine zeit.</Text>
           </View>
           <View style={local.welcomeButtons}>
@@ -161,16 +158,16 @@ export default function App() {
 const local = StyleSheet.create({
   center: { flex: 1, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.bg },
   welcome: { flex: 1, backgroundColor: colors.primary, paddingHorizontal: 28 },
-  welcomeTop: { flex: 1, justifyContent: 'center', alignItems: 'flex-start' },
+  welcomeTop: { flex: 1, justifyContent: 'center', alignItems: 'center' },
   brand: {
     fontFamily: fonts.display,
     color: colors.onPrimary,
-    fontSize: 84,
-    lineHeight: 80,
-    letterSpacing: -1.5,
-    marginTop: 40,
+    fontSize: 52,
+    lineHeight: 56,
+    letterSpacing: -2,
+    marginTop: 28,
+    textAlign: 'center',
   },
-  rule: { width: 40, height: 2, backgroundColor: colors.amber, marginTop: 22, marginBottom: 16 },
-  slogan: { fontFamily: fonts.displayItalic, color: colors.onPrimaryMuted, fontSize: 26 },
+  slogan: { fontFamily: fonts.semibold, color: colors.amber, fontSize: 21, letterSpacing: -0.4, marginTop: 6 },
   welcomeButtons: { paddingBottom: 12, gap: 10 },
 });

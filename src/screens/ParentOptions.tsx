@@ -183,12 +183,12 @@ export function ParentOptions({ runtime, settings, onClose }: { runtime: Runtime
 }
 
 const local = StyleSheet.create({
-  cardTitle: { fontFamily: fonts.display, fontSize: 32, lineHeight: 34, letterSpacing: -0.4, color: colors.text, marginBottom: 10 },
+  cardTitle: { fontFamily: fonts.display, fontSize: 24, lineHeight: 30, letterSpacing: -0.8, color: colors.text, marginBottom: 10 },
   toggle: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 6 },
   toggleText: { flex: 1 },
   note: { marginTop: 8, marginBottom: 12 },
   empty: { marginBottom: 14 },
-  pickTitle: { fontFamily: fonts.bold, fontSize: 11, letterSpacing: 1.6, textTransform: 'uppercase', color: colors.muted },
+  pickTitle: { fontFamily: fonts.bold, fontSize: 15, color: colors.text },
   item: { borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: colors.line, marginBottom: 4 },
   row: { flexDirection: 'row', alignItems: 'center', gap: 4, paddingVertical: 10 },
   extend: { paddingBottom: 12, gap: 10 },

@@ -23,7 +23,7 @@ import type { AppUsage } from '../platform/types';
 import { CodeLock } from '../pin';
 import type { Runtime } from '../platform/runtime';
 import { storage } from '../storage';
-import { BigTime, Button, Card, colors, fonts, overline, Screen, styles, TicketIcons, WarningBox } from '../ui';
+import { BigTime, Button, Card, colors, fonts, Screen, styles, TicketIcons, WarningBox } from '../ui';
 import { Dialog } from '../dialog';
 import { makePlan } from './plan';
 import { effectiveAppLimits } from '../logic/parentOptions';
@@ -261,7 +261,7 @@ export function Dashboard({
           {limitReached ? (
             <Text style={local.heroWord}>Aufgebraucht.</Text>
           ) : remaining != null ? (
-            <BigTime minutes={remaining} size={80} color={colors.onPrimary} unitColor={colors.amber} />
+            <BigTime minutes={remaining} size={76} color={colors.onPrimary} unitColor={colors.amber} align="center" />
           ) : (
             <Text style={local.heroWord}>Läuft.</Text>
           )}
@@ -460,39 +460,37 @@ function formatTodayDe(d: Date): string {
 const local = StyleSheet.create({
   stats: {
     flexDirection: 'row',
-    marginTop: 22,
-    paddingTop: 18,
-    borderTopWidth: StyleSheet.hairlineWidth,
-    borderTopColor: colors.onPrimaryLine,
+    marginTop: 24,
   },
   stat: { flex: 1 },
-  statDivider: { width: StyleSheet.hairlineWidth, backgroundColor: colors.onPrimaryLine, marginHorizontal: 12 },
-  statLabel: { ...overline, fontSize: 9, letterSpacing: 1, color: colors.onPrimaryMuted },
-  statValue: { fontFamily: fonts.bold, color: colors.onPrimary, fontSize: 14, lineHeight: 19, marginTop: 6 },
+  statDivider: { width: StyleSheet.hairlineWidth, backgroundColor: colors.onPrimaryLine, marginHorizontal: 10 },
+  statLabel: { fontFamily: fonts.medium, fontSize: 12, color: colors.onPrimaryMuted, textAlign: 'center' },
+  statValue: { fontFamily: fonts.bold, color: colors.onPrimary, fontSize: 15, lineHeight: 20, marginTop: 4, textAlign: 'center' },
   usageList: { marginTop: 14, marginBottom: 18, gap: 18 },
   usageItem: {},
   usageHead: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'baseline', gap: 12 },
   usageLabel: { fontFamily: fonts.semibold, color: colors.text, fontSize: 15, flexShrink: 1 },
-  usageValue: { fontFamily: fonts.display, color: colors.primary, fontSize: 22, lineHeight: 24 },
-  usageBar: { height: 3, borderRadius: 2, backgroundColor: colors.line, marginTop: 8, overflow: 'hidden' },
-  usageFill: { height: 3, borderRadius: 2, backgroundColor: colors.primary },
-  usageCap: { ...overline, fontSize: 9.5, color: colors.beigeDeep, marginTop: 8 },
-  hero: { backgroundColor: colors.primary, borderRadius: 26, padding: 26, paddingTop: 24, marginBottom: 14 },
-  heroLabel: { ...overline, color: colors.amber },
-  heroValueBox: { marginTop: 10, minHeight: 84, justifyContent: 'center' },
+  usageValue: { fontFamily: fonts.bold, color: colors.primary, fontSize: 15 },
+  usageBar: { height: 6, borderRadius: 3, backgroundColor: colors.tint, marginTop: 8, overflow: 'hidden' },
+  usageFill: { height: 6, borderRadius: 3, backgroundColor: colors.primary },
+  usageCap: { fontFamily: fonts.medium, fontSize: 12, color: colors.beigeDeep, marginTop: 6 },
+  hero: { backgroundColor: colors.primary, borderRadius: 32, paddingHorizontal: 24, paddingVertical: 34, marginBottom: 16 },
+  heroLabel: { fontFamily: fonts.semibold, fontSize: 15, color: colors.amber, textAlign: 'center' },
+  heroValueBox: { marginTop: 6, minHeight: 84, justifyContent: 'center', alignItems: 'center' },
   heroWord: {
-    fontFamily: fonts.displayItalic,
+    fontFamily: fonts.display,
     color: colors.onPrimary,
-    fontSize: 60,
-    lineHeight: 64,
-    letterSpacing: -1,
+    fontSize: 46,
+    lineHeight: 54,
+    letterSpacing: -2,
+    textAlign: 'center',
   },
-  heroBar: { height: 3, borderRadius: 2, backgroundColor: colors.onPrimaryLine, marginTop: 18, overflow: 'hidden' },
-  heroFill: { height: 3, backgroundColor: colors.amber },
-  heroNote: { fontFamily: fonts.body, color: colors.onPrimaryMuted, fontSize: 14, lineHeight: 21, marginTop: 16 },
+  heroBar: { height: 6, borderRadius: 3, backgroundColor: 'rgba(248,242,239,0.14)', marginTop: 22, overflow: 'hidden' },
+  heroFill: { height: 6, borderRadius: 3, backgroundColor: colors.amber },
+  heroNote: { fontFamily: fonts.body, color: colors.onPrimaryMuted, fontSize: 14, lineHeight: 21, marginTop: 18, textAlign: 'center' },
   cardHead: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'baseline', gap: 12 },
-  cardTitle: { fontFamily: fonts.display, fontSize: 32, lineHeight: 34, letterSpacing: -0.4, color: colors.text, marginBottom: 2 },
-  cardMeta: { ...overline, fontSize: 10, color: colors.beigeDeep },
+  cardTitle: { fontFamily: fonts.display, fontSize: 24, lineHeight: 30, letterSpacing: -0.8, color: colors.text, marginBottom: 2 },
+  cardMeta: { fontFamily: fonts.semibold, fontSize: 13, color: colors.beigeDeep },
   status: { marginTop: 10, marginBottom: 16 },
   row: {
     flexDirection: 'row',

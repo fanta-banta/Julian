@@ -37,7 +37,6 @@ export function DialogHost() {
       <View style={local.backdrop}>
         {dialog && (
           <View style={local.box} accessibilityRole="alert">
-            <View style={local.rule} />
             <Text style={local.title}>{dialog.title}</Text>
             {dialog.message ? <Text style={local.message}>{dialog.message}</Text> : null}
             <View style={local.buttons}>
@@ -62,12 +61,11 @@ const local = StyleSheet.create({
   box: {
     width: '100%',
     maxWidth: 400,
-    backgroundColor: colors.bg,
-    borderRadius: 24,
+    backgroundColor: colors.card,
+    borderRadius: 28,
     padding: 26,
   },
-  rule: { width: 28, height: 2, backgroundColor: colors.amber, marginBottom: 16 },
-  title: { fontFamily: fonts.display, fontSize: 32, lineHeight: 34, letterSpacing: -0.4, color: colors.text, marginBottom: 10 },
+  title: { fontFamily: fonts.display, fontSize: 22, lineHeight: 27, letterSpacing: -0.6, color: colors.text, marginBottom: 8 },
   message: { fontFamily: fonts.body, fontSize: 16, lineHeight: 24, color: colors.muted, marginBottom: 20 },
   buttons: { gap: 8 },
 });

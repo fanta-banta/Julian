@@ -32,9 +32,9 @@ export function PinPad({
 }) {
   const fg = tone === 'dark' ? colors.onPrimary : colors.primary;
   // Tasten als feine Ringe, gefüllte Punkte in Amber (dunkel) bzw. Kirsch (hell)
-  const ring = tone === 'dark' ? colors.onPrimaryLine : colors.line;
+  const ring = tone === 'dark' ? 'rgba(248,242,239,0.10)' : colors.tint;
   const filled = tone === 'dark' ? colors.amber : colors.primary;
-  const pressedBg = tone === 'dark' ? 'rgba(248,242,239,0.12)' : colors.tint;
+  const pressedBg = tone === 'dark' ? 'rgba(248,242,239,0.26)' : colors.line;
   const press = (k: string) => {
     if (disabled) return;
     if (k === 'del') onChange(value.slice(0, -1));
@@ -62,7 +62,7 @@ export function PinPad({
               accessibilityLabel={k === 'del' ? 'Löschen' : `Ziffer ${k}`}
               style={({ pressed }) => [
                 pin.key,
-                k !== 'del' && { borderWidth: 1, borderColor: ring },
+                k !== 'del' && { backgroundColor: ring },
                 pressed && { backgroundColor: pressedBg },
               ]}
             >
@@ -190,7 +190,7 @@ const pin = StyleSheet.create({
   dot: { width: 12, height: 12, borderRadius: 6, borderWidth: 1.5 },
   grid: { width: 276, flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-between', rowGap: 14 },
   key: { width: 76, height: 76, borderRadius: 38, alignItems: 'center', justifyContent: 'center' },
-  keyText: { fontFamily: fonts.display, fontSize: 34, lineHeight: 38 },
+  keyText: { fontFamily: fonts.body, fontSize: 30, lineHeight: 36 },
   delText: { fontFamily: fonts.semibold, fontSize: 13 },
 });
 
@@ -205,18 +205,16 @@ const lock = StyleSheet.create({
   },
   head: { alignItems: 'center' },
   eyebrow: {
-    fontFamily: fonts.bold,
-    fontSize: 11,
-    letterSpacing: 1.8,
-    textTransform: 'uppercase',
+    fontFamily: fonts.semibold,
+    fontSize: 14,
     color: colors.amber,
     marginTop: 20,
   },
   title: {
     fontFamily: fonts.display,
-    fontSize: 36,
-    lineHeight: 38,
-    letterSpacing: -0.4,
+    fontSize: 30,
+    lineHeight: 34,
+    letterSpacing: -1,
     color: colors.onPrimary,
     textAlign: 'center',
     marginTop: 10,

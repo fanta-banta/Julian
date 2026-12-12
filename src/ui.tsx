@@ -1,6 +1,9 @@
 import React from 'react';
 import {
   ActivityIndicator,
+  Animated,
+  Easing,
+  StyleProp,
   Image,
   Pressable,
   ScrollView,
@@ -39,23 +42,25 @@ export const colors = {
   backdrop: 'rgba(44,7,20,0.62)',
 };
 
-/** Schriften: Instrument Serif (Überschriften, Zahlen) und Manrope (Text). Werden in App.tsx geladen. */
+/**
+ * Schriften: alles in Manrope. Überschriften und große Zahlen sehr fett und eng gesetzt,
+ * Text ruhig und leicht. Werden in App.tsx geladen.
+ */
 export const fonts = {
-  display: 'InstrumentSerif_400Regular',
-  displayItalic: 'InstrumentSerif_400Regular_Italic',
-  displayStrong: 'InstrumentSerif_400Regular',
+  display: 'Manrope_800ExtraBold',
+  displayItalic: 'Manrope_700Bold',
+  displayStrong: 'Manrope_800ExtraBold',
   body: 'Manrope_400Regular',
   medium: 'Manrope_500Medium',
   semibold: 'Manrope_600SemiBold',
   bold: 'Manrope_700Bold',
 };
 
-/** Kleine Überschrift in Großbuchstaben (Abschnitte, Kennzahlen) */
+/** Kleine farbige Zeile über Überschriften und an Kennzahlen (normale Schreibweise, ruhig) */
 export const overline: TextStyle = {
-  fontFamily: 'Manrope_700Bold',
-  fontSize: 11,
-  letterSpacing: 1.6,
-  textTransform: 'uppercase',
+  fontFamily: 'Manrope_600SemiBold',
+  fontSize: 13,
+  letterSpacing: 0,
 };
 
 const appIcon = require('../assets/icon.png');
@@ -67,15 +72,24 @@ export function Logo({ size = 96 }: { size?: number }) {
 function Progress({ step, total }: { step: number; total: number }) {
   return (
     <View style={styles.progressWrap} accessibilityLabel={`Schritt ${step} von ${total}`}>
-      <Text style={styles.progressText}>
-        {String(step).padStart(2, '0')}
-        <Text style={styles.progressTotal}> / {String(total).padStart(2, '0')}</Text>
-      </Text>
       <View style={styles.progressTrack}>
         <View style={[styles.progressFill, { width: `${Math.round((step / total) * 100)}%` }]} />
       </View>
+      <Text style={styles.progressText}>
+        Schritt {step} von {total}
+      </Text>
     </View>
   );
+}
+
+/** Sanfter Übergang: Inhalt blendet beim Erscheinen ein und gleitet ein kleines Stück nach oben */
+export function FadeIn({ children, style }: { children: React.ReactNode; style?: StyleProp<ViewStyle> }) {
+  const v = React.useRef(new Animated.Value(0)).current;
+  React.useEffect(() => {
+    Animated.timing(v, { toValue: 1, duration: 420, easing: Easing.out(Easing.cubic), useNativeDriver: false }).start();
+  }, [v]);
+  const translateY = v.interpolate({ inputRange: [0, 1], outputRange: [14, 0] });
+  return <Animated.View style={[style, { opacity: v, transform: [{ translateY }] }]}>{children}</Animated.View>;
 }
 
 export function Screen({
@@ -112,14 +126,16 @@ export function Screen({
     <SafeAreaView style={styles.safe} edges={['top', 'bottom']}>
       {scrollable ? (
         <ScrollView style={styles.body} contentContainerStyle={styles.bodyContent} keyboardShouldPersistTaps="handled">
-          {header}
-          {children}
+          <FadeIn key={title}>
+            {header}
+            {children}
+          </FadeIn>
         </ScrollView>
       ) : (
-        <View style={[styles.body, styles.bodyContent]}>
+        <FadeIn key={title} style={[styles.body, styles.bodyContent]}>
           {header}
           <View style={styles.flex}>{children}</View>
-        </View>
+        </FadeIn>
       )}
       {footer ? <View style={styles.footer}>{footer}</View> : null}
     </SafeAreaView>
@@ -277,13 +293,13 @@ export function BigTime({
   const parts: [string, string][] = m < 60 ? [[String(m), 'Min.']] : rest === 0 ? [[String(h), 'Std.']] : [[String(h), 'Std.'], [String(rest), 'Min.']];
   const unit: TextStyle = {
     fontFamily: fonts.semibold,
-    fontSize: Math.round(size * 0.28),
-    letterSpacing: 0.2,
+    fontSize: Math.round(size * 0.3),
+    letterSpacing: -0.2,
     color: unitColor ?? color,
   };
   return (
     <Text
-      style={{ fontFamily: fonts.display, fontSize: size, lineHeight: size * 1.04, letterSpacing: -size * 0.02, color, textAlign: align }}
+      style={{ fontFamily: fonts.display, fontSize: size, lineHeight: size * 1.08, letterSpacing: -size * 0.045, color, textAlign: align }}
       accessibilityLiveRegion="polite"
     >
       {parts.map(([n, u], i) => (
@@ -330,59 +346,57 @@ export function Chips<T extends string | number>({
 }
 
 
-const bodyText: TextStyle = { fontFamily: fonts.body, color: colors.text, fontSize: 16, lineHeight: 25 };
+const bodyText: TextStyle = { fontFamily: fonts.body, color: colors.text, fontSize: 16, lineHeight: 24 };
 
 export const styles = StyleSheet.create({
   flex: { flex: 1 },
   safe: { flex: 1, backgroundColor: colors.bg },
   body: { flex: 1 },
-  bodyContent: { paddingHorizontal: 24, paddingTop: 18, paddingBottom: 36 },
-  progressWrap: { marginBottom: 30 },
-  progressText: { fontFamily: fonts.bold, fontSize: 12, letterSpacing: 1.4, color: colors.primary, marginBottom: 10 },
-  progressTotal: { color: colors.muted, fontFamily: fonts.medium },
-  progressTrack: { height: 2, backgroundColor: colors.line, borderRadius: 1, overflow: 'hidden' },
-  progressFill: { height: 2, backgroundColor: colors.primary },
-  eyebrow: { ...overline, color: colors.beigeDeep, marginBottom: 10 },
+  bodyContent: { paddingHorizontal: 22, paddingTop: 14, paddingBottom: 40 },
+  progressWrap: { marginBottom: 34 },
+  progressText: { fontFamily: fonts.medium, fontSize: 12, color: colors.muted, marginTop: 10 },
+  progressTotal: {},
+  progressTrack: { height: 4, backgroundColor: colors.line, borderRadius: 2, overflow: 'hidden' },
+  progressFill: { height: 4, backgroundColor: colors.primary, borderRadius: 2 },
+  eyebrow: { ...overline, color: colors.beigeDeep, marginBottom: 6 },
   title: {
     fontFamily: fonts.display,
     color: colors.text,
-    fontSize: 42,
-    lineHeight: 44,
-    letterSpacing: -0.6,
+    fontSize: 34,
+    lineHeight: 38,
+    letterSpacing: -1.1,
     marginBottom: 12,
   },
-  subtitle: { ...bodyText, color: colors.muted, marginBottom: 30 },
+  subtitle: { fontFamily: fonts.body, color: colors.muted, fontSize: 17, lineHeight: 25, marginBottom: 32 },
   text: bodyText,
   muted: { fontFamily: fonts.body, color: colors.muted, fontSize: 14, lineHeight: 21 },
-  label: { ...overline, color: colors.muted, marginBottom: 8 },
+  label: { fontFamily: fonts.semibold, fontSize: 13, color: colors.muted, marginBottom: 8 },
   hint: { fontFamily: fonts.body, color: colors.muted, fontSize: 13, lineHeight: 19, marginTop: 8 },
   footer: {
-    paddingHorizontal: 24,
-    paddingTop: 14,
+    paddingHorizontal: 22,
+    paddingTop: 12,
     paddingBottom: 8,
     gap: 2,
-    backgroundColor: colors.bg,
-    borderTopWidth: StyleSheet.hairlineWidth,
-    borderTopColor: colors.line,
+    backgroundColor: 'rgba(247,243,241,0.94)',
   },
   button: {
-    minHeight: 58,
-    borderRadius: 16,
+    minHeight: 52,
+    borderRadius: 999,
     alignItems: 'center',
     justifyContent: 'center',
-    paddingHorizontal: 24,
+    paddingHorizontal: 26,
   },
   buttonPrimary: { backgroundColor: colors.primary },
   buttonDanger: { backgroundColor: colors.danger },
-  buttonSecondary: { backgroundColor: 'transparent', borderWidth: 1.5, borderColor: colors.primary },
+  buttonSecondary: { backgroundColor: colors.tint },
   buttonLight: { backgroundColor: colors.onPrimary },
-  buttonOutlineLight: { backgroundColor: 'transparent', borderWidth: 1.5, borderColor: 'rgba(248,242,239,0.4)' },
-  buttonGhost: { backgroundColor: 'transparent', minHeight: 46 },
-  buttonDisabled: { opacity: 0.32 },
-  buttonPressed: { opacity: 0.86, transform: [{ scale: 0.985 }] },
-  buttonText: { fontFamily: fonts.bold, fontSize: 15, letterSpacing: 0.2, color: colors.primary },
+  buttonOutlineLight: { backgroundColor: 'rgba(248,242,239,0.12)' },
+  buttonGhost: { backgroundColor: 'transparent', minHeight: 44 },
+  buttonDisabled: { opacity: 0.3 },
+  buttonPressed: { opacity: 0.8 },
+  buttonText: { fontFamily: fonts.semibold, fontSize: 16, color: colors.primary },
   buttonTextFilled: { color: colors.onPrimary },
-  buttonTextGhost: { fontFamily: fonts.semibold, color: colors.muted },
+  buttonTextGhost: { fontFamily: fonts.semibold, color: colors.primarySoft },
   field: { marginBottom: 20 },
   input: {
     backgroundColor: colors.card,
@@ -397,61 +411,54 @@ export const styles = StyleSheet.create({
   },
   card: {
     backgroundColor: colors.card,
-    borderRadius: 22,
-    padding: 22,
-    marginBottom: 14,
-    borderWidth: StyleSheet.hairlineWidth,
-    borderColor: colors.line,
+    borderRadius: 28,
+    padding: 26,
+    marginBottom: 16,
   },
   warning: {
-    borderRadius: 16,
-    paddingVertical: 18,
-    paddingHorizontal: 18,
+    borderRadius: 22,
+    padding: 22,
     marginVertical: 14,
     backgroundColor: colors.amberTint,
-    borderLeftWidth: 3,
-    borderLeftColor: colors.amber,
   },
-  warningTitle: { fontFamily: fonts.bold, color: colors.text, fontSize: 15, marginBottom: 6 },
+  warningTitle: { fontFamily: fonts.bold, color: colors.text, fontSize: 16, marginBottom: 6 },
   warningText: { ...bodyText, fontSize: 15, lineHeight: 23 },
-  dot: { borderWidth: 1.5, borderColor: 'rgba(74,14,34,0.25)', alignItems: 'center', justifyContent: 'center' },
+  dot: { borderWidth: 1.5, borderColor: 'rgba(74,14,34,0.22)', alignItems: 'center', justifyContent: 'center' },
   dotOn: { backgroundColor: colors.primary, borderColor: colors.primary },
-  dotMark: { color: colors.amber, fontFamily: fonts.bold, marginTop: -1 },
-  tickets: { flexDirection: 'row', flexWrap: 'wrap', gap: 10, marginVertical: 12 },
+  dotMark: { color: colors.onPrimary, fontFamily: fonts.bold, marginTop: -1 },
+  tickets: { flexDirection: 'row', flexWrap: 'wrap', gap: 10, marginVertical: 14 },
   ticket: {
     flex: 1,
     backgroundColor: colors.primary,
-    borderRadius: 14,
-    paddingVertical: 14,
+    borderRadius: 18,
+    paddingVertical: 16,
     alignItems: 'center',
     overflow: 'hidden',
   },
   ticketWrapped: { flexGrow: 0, flexShrink: 0, flexBasis: '22%' },
-  ticketUsed: { backgroundColor: 'transparent', borderWidth: 1, borderColor: colors.line, borderStyle: 'dashed' },
+  ticketUsed: { backgroundColor: colors.tint },
   notch: { position: 'absolute', top: '50%', width: 14, height: 14, borderRadius: 7, marginTop: -7 },
   notchLeft: { left: -7 },
   notchRight: { right: -7 },
   perforation: {
     alignSelf: 'stretch',
-    marginHorizontal: 12,
-    marginVertical: 6,
+    marginHorizontal: 14,
+    marginVertical: 7,
     borderTopWidth: 1,
     borderStyle: 'dashed',
-    borderColor: 'rgba(248,242,239,0.28)',
+    borderColor: 'rgba(248,242,239,0.25)',
   },
-  ticketValue: { fontFamily: fonts.display, fontSize: 28, lineHeight: 30, color: colors.amber },
-  ticketUnit: { ...overline, fontSize: 9, letterSpacing: 1.4, color: colors.onPrimaryMuted },
+  ticketValue: { fontFamily: fonts.display, fontSize: 22, lineHeight: 26, letterSpacing: -0.6, color: colors.amber },
+  ticketUnit: { fontFamily: fonts.medium, fontSize: 11, color: colors.onPrimaryMuted },
   ticketTextUsed: { color: colors.muted },
   chips: { flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginBottom: 16 },
   chip: {
-    paddingHorizontal: 15,
+    paddingHorizontal: 16,
     paddingVertical: 10,
-    borderRadius: 12,
-    borderWidth: 1,
-    borderColor: colors.line,
-    backgroundColor: colors.card,
+    borderRadius: 999,
+    backgroundColor: colors.tint,
   },
-  chipOn: { backgroundColor: colors.primary, borderColor: colors.primary },
+  chipOn: { backgroundColor: colors.primary },
   chipText: { fontFamily: fonts.semibold, color: colors.text, fontSize: 14 },
   chipTextOn: { color: colors.onPrimary },
 });

@@ -2,6 +2,27 @@
 
 Hier steht jede Änderung, damit du nachvollziehen kannst, was gemacht wurde. Die neuesten stehen oben.
 
+## 12.12.2026, ruhiger Stil nach Vorbild apple.com (eigene Umsetzung)
+
+Farben bleiben Midnight Cherry, Powder White und Amber. Nichts wurde von Apple übernommen (keine Logos, keine
+Apple-Schrift, keine Layouts), nur die Haltung: viel Weißraum, große ruhige Schrift, klare Hierarchie, weiche Übergänge.
+
+- **Schrift:** Nur noch Manrope. Überschriften sehr fett und eng gesetzt (statt Serifenschrift), Text leicht und
+  ruhig. Kleine Zeilen über Titeln in normaler Schreibweise statt GROSSBUCHSTABEN.
+- **Flächen:** Weiße Karten mit großen runden Ecken (28) ohne Rahmen auf Powder White, mehr Innenabstand.
+- **Knöpfe:** Abgerundete Pillen. Hauptknopf Kirsch, Nebenknopf zartes Kirsch-Grau ohne Rahmen.
+  Auswahl-Chips ebenfalls als Pillen ohne Rahmen.
+- **Übergänge:** Jeder Bildschirm blendet sanft ein und gleitet ein kleines Stück nach oben.
+- **Intro und Start:** Alles mittig, große fette Titel, ruhige Punkte als Seitenanzeige.
+- **Einrichtung:** Fortschritt als runde Leiste mit „Schritt 3 von 10“, Plus/Minus als runde Flächen.
+- **Übersicht:** Große Kirsch-Karte mit mittig gesetzter Restzeit („10 Min.“, Einheit in Amber),
+  dicke runde Fortschrittsleiste, Kennzahlen mittig darunter.
+- **Code-Sperre:** Zahlentasten als gefüllte runde Flächen, leichte Ziffern.
+- **Hinweisfenster:** weiß, große runde Ecken, fetter kurzer Titel.
+- Instrument Serif wurde wieder entfernt (Paket deinstalliert), dafür Manrope ExtraBold geladen.
+- Dateien: ui.tsx, App.tsx, Intro.tsx, Onboarding.tsx, Dashboard.tsx, Emergency.tsx, ParentOptions.tsx,
+  pin.tsx, dialog.tsx, demo.tsx, package.json. Alle 62 Tests grün.
+
 ## 12.12.2026, komplett neues Design (Midnight Cherry, Powder White, Amber)
 
 Alle Funktionen sind unverändert, nur das Aussehen ist neu.

@@ -108,10 +108,8 @@ const local = StyleSheet.create({
   hint: { marginBottom: 12 },
   list: {
     backgroundColor: colors.card,
-    borderRadius: 20,
+    borderRadius: 26,
     paddingHorizontal: 16,
-    borderWidth: StyleSheet.hairlineWidth,
-    borderColor: colors.line,
   },
   row: { flexDirection: 'row', alignItems: 'center', paddingVertical: 12, gap: 14 },
   rowLine: { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: colors.line },
@@ -123,6 +121,6 @@ const local = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
-  avatarText: { fontFamily: fonts.displayItalic, fontSize: 22, lineHeight: 24, color: colors.primary },
+  avatarText: { fontFamily: fonts.bold, fontSize: 16, color: colors.primary },
   label: { flex: 1, fontFamily: fonts.semibold, fontSize: 16, color: colors.text },
 });

@@ -25,7 +25,7 @@ import { DEMO_CHILD_NAME, DEMO_CODE, DEMO_PARENT_EMAIL, DEMO_SELECTION } from '.
 import { PinPad } from '../pin';
 import type { Runtime } from '../platform/runtime';
 import type { AppLimit, PermissionStep } from '../platform/types';
-import { BigTime, Button, Card, CheckDot, Chips, colors, Field, fonts, overline, Screen, styles, TicketIcons, WarningBox } from '../ui';
+import { BigTime, Button, Card, CheckDot, Chips, colors, Field, fonts, Screen, styles, TicketIcons, WarningBox } from '../ui';
 import { Dialog } from '../dialog';
 
 type Step = 'name' | 'permissions' | 'parent' | 'mode' | 'apps' | 'exceptions' | 'limit' | 'appLimits' | 'tickets' | 'confirm';
@@ -698,8 +698,8 @@ function ConfirmStep({
 }
 
 const local = StyleSheet.create({
-  pickTitle: { ...overline, color: colors.muted, marginBottom: 12 },
-  codeTitle: { fontFamily: fonts.display, fontSize: 30, lineHeight: 32, color: colors.text, marginTop: 14 },
+  pickTitle: { fontFamily: fonts.bold, fontSize: 15, color: colors.text, marginBottom: 12 },
+  codeTitle: { fontFamily: fonts.display, fontSize: 24, lineHeight: 29, letterSpacing: -0.7, color: colors.text, marginTop: 14 },
   codeIntro: { marginTop: 6, marginBottom: 18 },
   codeLabel: { fontFamily: fonts.bold, fontSize: 15, color: colors.text, textAlign: 'center', marginTop: 6 },
   codeError: { fontFamily: fonts.semibold, color: colors.danger, fontSize: 14, textAlign: 'center', marginVertical: 10 },
@@ -708,29 +708,28 @@ const local = StyleSheet.create({
   permText: { marginTop: 6, marginBottom: 14 },
   choice: {
     backgroundColor: colors.card,
-    borderRadius: 20,
-    padding: 22,
-    borderWidth: 1.5,
-    borderColor: colors.line,
+    borderRadius: 26,
+    padding: 24,
+    borderWidth: 2,
+    borderColor: colors.card,
     marginBottom: 12,
   },
-  choiceOn: { borderColor: colors.primary, backgroundColor: colors.card },
+  choiceOn: { borderColor: colors.primary },
   choiceHead: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 12 },
-  choiceTitle: { fontFamily: fonts.display, fontSize: 28, lineHeight: 30, color: colors.text, flex: 1 },
+  choiceTitle: { fontFamily: fonts.display, fontSize: 21, lineHeight: 26, letterSpacing: -0.6, color: colors.text, flex: 1 },
   choiceText: { marginTop: 8 },
   limitRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginVertical: 32 },
   round: {
     width: 58,
     height: 58,
     borderRadius: 29,
-    borderWidth: 1.5,
-    borderColor: colors.primary,
+    backgroundColor: colors.tint,
     alignItems: 'center',
     justifyContent: 'center',
   },
   roundText: { fontFamily: fonts.medium, color: colors.primary, fontSize: 26, marginTop: -2 },
   limitValue: { alignItems: 'center', flex: 1 },
-  limitPer: { ...overline, color: colors.beigeDeep, marginTop: 6 },
+  limitPer: { fontFamily: fonts.semibold, fontSize: 14, color: colors.beigeDeep, marginTop: 4 },
   row: { paddingVertical: 14 },
   rowLine: { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: colors.line },
   summaryValue: { fontFamily: fonts.semibold, fontSize: 16, color: colors.text, marginTop: 4 },
@@ -745,5 +744,5 @@ const local = StyleSheet.create({
     justifyContent: 'center',
   },
   checkboxOn: { backgroundColor: colors.primary, borderColor: colors.primary },
-  checkMark: { fontFamily: fonts.bold, color: colors.amber, fontSize: 15 },
+  checkMark: { fontFamily: fonts.bold, color: colors.onPrimary, fontSize: 15 },
 });
