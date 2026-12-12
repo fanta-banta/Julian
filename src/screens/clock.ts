@@ -1,9 +1,9 @@
-import { clockWentBack } from '../logic/rules';
+import { clockWentBack } from '../logic/clock';
 import type { ScreenTimeAdapter, TamperWarning } from '../platform/types';
 import { storage } from '../storage';
 
 const BACK_TEXT =
-  'Die Uhrzeit auf dem Handy wurde zurückgestellt. Tickets und gesparte Zeit gibt es erst wieder, wenn die Uhr stimmt (automatische Uhrzeit einschalten).';
+  'Die Uhrzeit auf dem Handy wurde zurückgestellt. Bitte die automatische Uhrzeit wieder einschalten, sonst stimmen die Unterrichtszeiten nicht.';
 
 /**
  * Prüft, ob die Uhr verstellt wurde: Android erkennt das selbst (auch vorgestellt),

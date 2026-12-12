@@ -151,7 +151,7 @@ export function CodeLock({
     <View style={lock.root} accessibilityViewIsModal>
       <View style={lock.head}>
         <Logo size={44} />
-        <Text style={lock.eyebrow}>Bildschirmcode</Text>
+        <Text style={lock.eyebrow}>Eltern-Code</Text>
         <Text style={lock.title}>{title}</Text>
         {subtitle ? <Text style={lock.subtitle}>{subtitle}</Text> : null}
         <Text style={[lock.error, !error && { opacity: 0 }]} accessibilityLiveRegion="polite">

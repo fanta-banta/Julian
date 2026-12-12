@@ -1,5 +1,5 @@
 import { describe, expect, jest, test } from '@jest/globals';
-import { clockWentBack } from '../../logic/rules';
+import { clockWentBack } from '../../logic/clock';
 import type { ScreenTimeAdapter } from '../../platform/types';
 import { storage } from '../../storage';
 import { clockWarnings, isClockSuspicious } from '../clock';

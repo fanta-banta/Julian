@@ -14,14 +14,12 @@ import android.os.Looper
 import android.provider.Settings
 
 /**
- * Läuft im Hintergrund, prüft alle 2 Sekunden die Vordergrund-App und öffnet den
- * Sperrbildschirm, sobald das Tageslimit der ausgewählten Apps erreicht ist.
+ * Läuft im Hintergrund, prüft alle 2 Sekunden die Vordergrund-App und öffnet während des
+ * Unterrichts den Sperrbildschirm (Telefon, Notruf und Startbildschirm bleiben frei).
  */
 class BlockerService : Service() {
   private val handler = Handler(Looper.getMainLooper())
   private lateinit var tracker: UsageTracker
-  /** Zählt immer ab heute 00:00, für die Einzel-Limits pro App */
-  private lateinit var dayTracker: UsageTracker
   private var lastBlockLaunch = 0L
   private var lastNotificationUpdate = 0L
   private var lastNotificationText = ""
@@ -40,11 +38,10 @@ class BlockerService : Service() {
   override fun onCreate() {
     super.onCreate()
     tracker = UsageTracker(applicationContext)
-    dayTracker = UsageTracker(applicationContext)
   }
 
   override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
-    startInForeground(buildNotification("Bildschirmzeit wird überwacht"))
+    startInForeground(buildNotification("Schul-Modus an"))
     handler.removeCallbacks(tick)
     handler.post(tick)
     return START_STICKY
@@ -58,86 +55,44 @@ class BlockerService : Service() {
   override fun onBind(intent: Intent?): IBinder? = null
 
   private fun check() {
-    val rules = RulesStore.load(this)
-    val appLimits = RulesStore.loadAppLimits(this)
-    val school = SchoolGuard.hasBlocks(this)
-    if (rules == null && appLimits.isEmpty() && !school) return
+    if (!SchoolGuard.hasBlocks(this)) return
     if (!UsageTracker.hasUsageAccess(this)) {
       updateNotification("Nutzungszugriff fehlt – bitte Keine Zeit öffnen")
       return
     }
     val now = System.currentTimeMillis()
-    var block = false
-    var reason = "total"
+    tracker.update(RulesStore.startOfDayMillis(), now)
+    val fg = tracker.foregroundPackage()
 
-    // 0. Uhrzeit oder Zeitzone verstellt: alle begrenzten Apps bleiben zu, bis sie wieder stimmt.
-    //    Mit Schul-Modus sogar alle Apps (sonst könnte man die Uhr auf "nach der Schule" stellen).
+    // Uhrzeit oder Zeitzone verstellt (z. B. auf „nach der Schule“): alle Apps zu, bis sie wieder stimmt
     if (ClockGuard.isTampered(this)) {
-      updateNotification(
-        if (school) "Uhrzeit verstellt – alle Apps sind gesperrt" else "Uhrzeit verstellt – begrenzte Apps sind gesperrt"
-      )
-      dayTracker.update(RulesStore.startOfPeriodMillis("day"), now)
-      val fg = dayTracker.foregroundPackage()
-      val hit = fg != null && (
-        (school && !SchoolGuard.isAllowed(this, fg)) ||
-          (rules != null && fg in rules.packages) || fg in appLimits
-        )
-      if (hit) {
-        if (now - lastBlockLaunch >= BLOCK_DEBOUNCE_MS) {
-          lastBlockLaunch = now
-          showBlockScreen(BlockActivity.REASON_CLOCK)
-        }
-      }
+      updateNotification("Uhrzeit verstellt – alle Apps sind gesperrt")
+      if (fg != null && !SchoolGuard.isAllowed(this, fg)) launchBlock(now, BlockActivity.REASON_CLOCK, 0L)
       return
     }
 
-    // 0b. Schul-Modus: während des Unterrichts sind alle Apps zu (außer Telefon/Notruf, Startbildschirm, Einstellungen)
-    val schoolUntil = if (school) SchoolGuard.activeUntil(this, now) else null
-    if (schoolUntil != null) {
-      val until = java.text.SimpleDateFormat("HH:mm", java.util.Locale.GERMANY).format(java.util.Date(schoolUntil))
-      updateNotification("Unterricht bis $until – alle Apps sind gesperrt")
-      dayTracker.update(RulesStore.startOfPeriodMillis("day"), now)
-      val fg = dayTracker.foregroundPackage()
-      if (fg != null && !SchoolGuard.isAllowed(this, fg) && now - lastBlockLaunch >= BLOCK_DEBOUNCE_MS) {
-        lastBlockLaunch = now
-        showBlockScreen(BlockActivity.REASON_SCHOOL, schoolUntil)
-      }
+    // Schul-Modus: während des Unterrichts alle Apps zu (außer Telefon/Notruf, Startbildschirm, Einstellungen)
+    val until = SchoolGuard.activeUntil(this, now)
+    if (until == null) {
+      val next = SchoolGuard.nextStart(this, now)
+      updateNotification(
+        if (next != null) "Nächster Unterricht: " + clock(next, true) else "Schul-Modus an"
+      )
       return
     }
+    updateNotification("Unterricht bis " + clock(until, false) + " – alle Apps sind gesperrt")
+    if (fg != null && !SchoolGuard.isAllowed(this, fg)) launchBlock(now, BlockActivity.REASON_SCHOOL, until)
+  }
 
-    // 1. Gesamtlimit der begrenzten Apps (inkl. Tickets, Eltern-Zeit, Übertrag)
-    if (rules != null) {
-      tracker.update(rules.periodStartMillis(), now)
-      val used = tracker.usedMillis(rules.packages, now)
-      val allowed = rules.allowedMillis()
-      val periodLabel = if (rules.period == "week") "diese Woche" else "heute"
-      val usedMin = used / 60_000L
-      val allowedMin = allowed / 60_000L
-      updateNotification(
-        if (used >= allowed) "Zeit für $periodLabel aufgebraucht ($allowedMin Min.)"
-        else "Genutzt $periodLabel: $usedMin von $allowedMin Min."
-      )
-      val fg = tracker.foregroundPackage()
-      if (fg != null && fg in rules.packages && used >= allowed) block = true
-    }
-
-    // 2. Eigene Tageslimits für einzelne Apps (von den Eltern)
-    if (!block && appLimits.isNotEmpty()) {
-      dayTracker.update(RulesStore.startOfPeriodMillis("day"), now)
-      val fg = dayTracker.foregroundPackage()
-      val base = if (fg != null) appLimits[fg] else null
-      // plus Verlängerung, die ein Elternteil heute mit dem Code freigegeben hat
-      val limit = if (fg != null && base != null) base + (RulesStore.loadAppExtraToday(this)[fg] ?: 0) else null
-      if (fg != null && limit != null && dayTracker.usedMillis(setOf(fg), now) >= limit * 60_000L) {
-        block = true
-        reason = BlockActivity.REASON_APP_LIMIT
-      }
-    }
-
-    if (!block) return
+  private fun launchBlock(now: Long, reason: String, until: Long) {
     if (now - lastBlockLaunch < BLOCK_DEBOUNCE_MS) return
     lastBlockLaunch = now
-    showBlockScreen(reason)
+    showBlockScreen(reason, until)
+  }
+
+  private fun clock(ms: Long, withDay: Boolean): String {
+    val pattern = if (withDay) "EE HH:mm" else "HH:mm"
+    return java.text.SimpleDateFormat(pattern, java.util.Locale.GERMANY).format(java.util.Date(ms))
   }
 
   private fun showBlockScreen(reason: String, until: Long = 0L) {
@@ -156,8 +111,8 @@ class BlockerService : Service() {
     if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
       val nm = getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
       if (nm.getNotificationChannel(CHANNEL_ID) == null) {
-        val channel = NotificationChannel(CHANNEL_ID, "Bildschirmzeit", NotificationManager.IMPORTANCE_LOW)
-        channel.description = "Zeigt an, dass Keine Zeit dein Tageslimit überwacht."
+        val channel = NotificationChannel(CHANNEL_ID, "Schul-Modus", NotificationManager.IMPORTANCE_LOW)
+        channel.description = "Zeigt an, dass der Schul-Modus von Keine Zeit aktiv ist."
         channel.setShowBadge(false)
         nm.createNotificationChannel(channel)
       }

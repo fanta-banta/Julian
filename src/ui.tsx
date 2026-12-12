@@ -237,81 +237,6 @@ export function CheckDot({ on, size = 22 }: { on: boolean; size?: number }) {
   );
 }
 
-/** Tickets als kleine Eintrittskarten: Kirsch mit Amber-Wert, Kerben und Perforation */
-export function TicketIcons({
-  left,
-  total,
-  minutes = 10,
-  on = 'card',
-}: {
-  left: number;
-  total: number;
-  minutes?: number;
-  on?: 'card' | 'bg';
-}) {
-  const notchColor = on === 'bg' ? colors.bg : colors.card;
-  // Ab 5 Tickets in zwei Reihen, damit jedes Ticket lesbar bleibt
-  const wrap = total > 4;
-  return (
-    <View style={styles.tickets} accessibilityLabel={`${left} von ${total} Tickets übrig`}>
-      {Array.from({ length: total }, (_, i) => {
-        const used = i >= left;
-        return (
-          <View key={i} style={[styles.ticket, wrap && styles.ticketWrapped, used && styles.ticketUsed]}>
-            {!used && <View style={[styles.notch, styles.notchLeft, { backgroundColor: notchColor }]} />}
-            {!used && <View style={[styles.notch, styles.notchRight, { backgroundColor: notchColor }]} />}
-            <Text style={[styles.ticketValue, used && styles.ticketTextUsed]}>+{minutes}</Text>
-            {!used && <View style={styles.perforation} />}
-            <Text style={[styles.ticketUnit, used && styles.ticketTextUsed]}>{used ? 'genutzt' : 'Minuten'}</Text>
-          </View>
-        );
-      })}
-    </View>
-  );
-}
-
-/**
- * Große Zeitangabe: Zahlen in der Serifenschrift, Einheiten klein daneben.
- * Der Text ergibt zusammen genau formatMinutesDe(), z. B. "1 Std. 10 Min.".
- */
-export function BigTime({
-  minutes,
-  size = 64,
-  color = colors.text,
-  unitColor,
-  align = 'left',
-}: {
-  minutes: number;
-  size?: number;
-  color?: string;
-  unitColor?: string;
-  align?: 'left' | 'center';
-}) {
-  const m = Math.max(0, Math.round(minutes));
-  const h = Math.floor(m / 60);
-  const rest = m % 60;
-  const parts: [string, string][] = m < 60 ? [[String(m), 'Min.']] : rest === 0 ? [[String(h), 'Std.']] : [[String(h), 'Std.'], [String(rest), 'Min.']];
-  const unit: TextStyle = {
-    fontFamily: fonts.semibold,
-    fontSize: Math.round(size * 0.3),
-    letterSpacing: -0.2,
-    color: unitColor ?? color,
-  };
-  return (
-    <Text
-      style={{ fontFamily: fonts.display, fontSize: size, lineHeight: size * 1.08, letterSpacing: -size * 0.045, color, textAlign: align }}
-      accessibilityLiveRegion="polite"
-    >
-      {parts.map(([n, u], i) => (
-        <React.Fragment key={u}>
-          {i > 0 ? ' ' : ''}
-          {n}
-          <Text style={unit}>{' ' + u}</Text>
-        </React.Fragment>
-      ))}
-    </Text>
-  );
-}
 
 /** Auswahl-Chips (z. B. Minuten) */
 export function Chips<T extends string | number>({
@@ -426,31 +351,6 @@ export const styles = StyleSheet.create({
   dot: { borderWidth: 1.5, borderColor: 'rgba(74,14,34,0.22)', alignItems: 'center', justifyContent: 'center' },
   dotOn: { backgroundColor: colors.primary, borderColor: colors.primary },
   dotMark: { color: colors.onPrimary, fontFamily: fonts.bold, marginTop: -1 },
-  tickets: { flexDirection: 'row', flexWrap: 'wrap', gap: 10, marginVertical: 14 },
-  ticket: {
-    flex: 1,
-    backgroundColor: colors.primary,
-    borderRadius: 18,
-    paddingVertical: 16,
-    alignItems: 'center',
-    overflow: 'hidden',
-  },
-  ticketWrapped: { flexGrow: 0, flexShrink: 0, flexBasis: '22%' },
-  ticketUsed: { backgroundColor: colors.tint },
-  notch: { position: 'absolute', top: '50%', width: 14, height: 14, borderRadius: 7, marginTop: -7 },
-  notchLeft: { left: -7 },
-  notchRight: { right: -7 },
-  perforation: {
-    alignSelf: 'stretch',
-    marginHorizontal: 14,
-    marginVertical: 7,
-    borderTopWidth: 1,
-    borderStyle: 'dashed',
-    borderColor: 'rgba(248,242,239,0.25)',
-  },
-  ticketValue: { fontFamily: fonts.display, fontSize: 22, lineHeight: 26, letterSpacing: -0.6, color: colors.amber },
-  ticketUnit: { fontFamily: fonts.medium, fontSize: 11, color: colors.onPrimaryMuted },
-  ticketTextUsed: { color: colors.muted },
   chips: { flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginBottom: 16 },
   chip: {
     paddingHorizontal: 16,

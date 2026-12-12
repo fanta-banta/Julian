@@ -27,22 +27,17 @@ class BlockActivity : Activity() {
     }
 
     root.addView(TextView(this).apply {
-      text = if (intent?.getStringExtra(EXTRA_REASON) == REASON_SCHOOL) "Unterricht" else "Keine Zeit mehr"
+      text = if (intent?.getStringExtra(EXTRA_REASON) == REASON_CLOCK) "Uhrzeit verstellt" else "Unterricht"
       setTextColor(Color.parseColor("#F8F2EF"))
       setTextSize(TypedValue.COMPLEX_UNIT_SP, 30f)
       typeface = Typeface.DEFAULT_BOLD
       gravity = Gravity.CENTER
     })
     root.addView(TextView(this).apply {
-      // Eigene Zeit einer einzelnen App: Tickets helfen hier nicht, erst morgen gibt es neue Zeit.
-      text = if (intent?.getStringExtra(EXTRA_REASON) == REASON_SCHOOL)
-        "Gerade ist Unterricht" + schoolUntilText() + ".\nAlle Apps sind bis dahin gesperrt. Telefon und Notruf gehen immer."
-      else if (intent?.getStringExtra(EXTRA_REASON) == REASON_CLOCK)
-        "Die Uhrzeit oder Zeitzone wurde verstellt.\nStelle unter Einstellungen > Datum & Uhrzeit die automatische Uhrzeit wieder ein, dann geht es weiter."
-      else if (intent?.getStringExtra(EXTRA_REASON) == REASON_APP_LIMIT)
-        "Die eigene Zeit für diese App ist für heute aufgebraucht.\nMorgen geht es weiter. Deine anderen Apps kannst du weiter nutzen. Ein Elternteil kann die Zeit in Keine Zeit mit dem Code verlängern."
+      text = if (intent?.getStringExtra(EXTRA_REASON) == REASON_CLOCK)
+        "Die Uhrzeit oder Zeitzone wurde von Hand verstellt.\nStelle unter Einstellungen > Datum & Uhrzeit die automatische Uhrzeit wieder ein, dann geht es weiter."
       else
-        "Deine Zeit für diese App ist aufgebraucht.\nNutz deine Zeit für etwas anderes – oder öffne Keine Zeit für ein Ticket oder den Notfallknopf."
+        "Gerade ist Unterricht" + schoolUntilText() + ".\nAlle Apps sind bis dahin gesperrt. Telefon und Notruf gehen immer."
       setTextColor(Color.parseColor("#E9D9D6"))
       setTextSize(TypedValue.COMPLEX_UNIT_SP, 16f)
       gravity = Gravity.CENTER
@@ -64,7 +59,7 @@ class BlockActivity : Activity() {
       }
     }
 
-    root.addView(button("Keine Zeit öffnen (Ticket / Notfall)", true) { openMainApp() })
+    root.addView(button("Telefon", true) { openDialer() })
     root.addView(button("Zum Startbildschirm", false) { goHome() })
     setContentView(root)
 
@@ -76,12 +71,12 @@ class BlockActivity : Activity() {
     }
   }
 
-  private fun openMainApp() {
-    val launch = packageManager.getLaunchIntentForPackage(packageName)
-    if (launch != null) {
-      launch.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP)
-      launch.putExtra("keineZeitOpenedFromBlock", true)
-      startActivity(launch)
+  /** Telefon öffnen (ACTION_DIAL braucht keine Berechtigung; Notruf geht von dort immer) */
+  private fun openDialer() {
+    try {
+      startActivity(Intent(Intent.ACTION_DIAL).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+    } catch (t: Throwable) {
+      // kein Telefon (z. B. Tablet)
     }
     finish()
   }
@@ -114,7 +109,6 @@ class BlockActivity : Activity() {
 
   companion object {
     const val EXTRA_REASON = "keinezeit.reason"
-    const val REASON_APP_LIMIT = "appLimit"
     const val REASON_CLOCK = "clock"
     const val REASON_SCHOOL = "school"
     const val EXTRA_UNTIL = "keinezeit.until"

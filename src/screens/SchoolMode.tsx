@@ -3,6 +3,7 @@ import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { Dialog } from '../dialog';
 import {
   DEFAULT_SCHOOL,
+  endOfDay,
   formatClock,
   formatWhen,
   isValidIcalUrl,
@@ -20,10 +21,27 @@ const END_OPTIONS = [12 * 60, 12 * 60 + 30, 13 * 60, 13 * 60 + 15, 14 * 60, 15 *
 const DAY_NAMES = ['Mo', 'Di', 'Mi', 'Do', 'Fr', 'Sa'];
 
 /**
- * Schul-Modus (im Eltern-Bereich, also nur mit Code): Während des Unterrichts sind alle Apps gesperrt.
- * Telefon und Notruf bleiben immer frei.
+ * Unterrichtszeiten festlegen. Zwei Einsatzorte:
+ * - "setup": Schritt der Einrichtung (Schul-Modus ist dann immer an)
+ * - "parent": Eltern-Bereich (nur mit Code): ändern, ein- und ausschalten, heute aussetzen
+ * Während des Unterrichts sind alle Apps gesperrt. Telefon und Notruf bleiben immer frei.
  */
-export function SchoolMode({ runtime, onClose }: { runtime: Runtime; onClose: () => void }) {
+export function SchoolMode({
+  runtime,
+  onClose,
+  variant = 'parent',
+  step,
+  totalSteps,
+  onBack,
+}: {
+  runtime: Runtime;
+  onClose: () => void;
+  variant?: 'setup' | 'parent';
+  step?: number;
+  totalSteps?: number;
+  onBack?: () => void;
+}) {
+  const setup = variant === 'setup';
   const { adapter } = runtime;
   const [school, setSchool] = useState<SchoolSettings>(DEFAULT_SCHOOL);
   const [url, setUrl] = useState('');
@@ -34,14 +52,17 @@ export function SchoolMode({ runtime, onClose }: { runtime: Runtime; onClose: ()
 
   useEffect(() => {
     (async () => {
-      const s = await storage.loadSchool();
+      const loaded = await storage.loadSchool();
+      // Bei der Einrichtung ist der Schul-Modus immer an
+      const s = setup && !loaded.enabled ? { ...loaded, enabled: true } : loaded;
+      if (s !== loaded) await storage.saveSchool(s);
       setSchool(s);
       setUrl(s.icalUrl);
       const r = await syncSchool(adapter, new Date(), { demo: runtime.demo });
       setBlocks(r.blocks);
       setCache(r.cache);
     })();
-  }, [adapter, runtime.demo]);
+  }, [adapter, runtime.demo, setup]);
 
   /** Speichern und sofort ans Handy geben */
   const apply = async (next: SchoolSettings, force = false) => {
@@ -76,14 +97,31 @@ export function SchoolMode({ runtime, onClose }: { runtime: Runtime; onClose: ()
   };
 
   const active = blocks.find((b) => b.start <= now.getTime() && now.getTime() < b.end);
+  const paused = !!school.pausedUntil && school.pausedUntil > now.getTime();
 
   return (
     <Screen
-      eyebrow="Eltern-Bereich"
-      title="Schul-Modus"
-      subtitle="Während des Unterrichts sind alle Apps gesperrt. Telefon und Notruf gehen immer. Freistunden und ausgefallene Stunden sind frei."
-      footer={<Button label="Fertig" onPress={onClose} />}
+      eyebrow={setup ? undefined : 'Eltern-Bereich'}
+      step={step}
+      totalSteps={totalSteps}
+      title={setup ? 'Wann ist Unterricht?' : 'Schul-Modus'}
+      subtitle={
+        setup
+          ? 'Während dieser Zeiten sind alle Apps gesperrt. Telefon und Notruf gehen immer. Freistunden und ausgefallene Stunden sind frei.'
+          : 'Während des Unterrichts sind alle Apps gesperrt. Telefon und Notruf gehen immer. Freistunden und ausgefallene Stunden sind frei.'
+      }
+      footer={
+        setup ? (
+          <>
+            <Button label="Weiter" onPress={onClose} disabled={blocks.length === 0 || busy} />
+            {onBack && <Button label="Zurück" variant="ghost" onPress={onBack} />}
+          </>
+        ) : (
+          <Button label="Fertig" onPress={onClose} />
+        )
+      }
     >
+      {!setup && (
       <Card>
         <Pressable
           style={local.toggle}
@@ -106,6 +144,24 @@ export function SchoolMode({ runtime, onClose }: { runtime: Runtime; onClose: ()
           </Text>
         )}
       </Card>
+      )}
+
+      {!setup && school.enabled && (
+        <Card>
+          <Text style={local.cardTitle}>Heute aussetzen</Text>
+          <Text style={[styles.muted, local.note]}>
+            {paused
+              ? 'Der Schul-Modus ist für heute ausgesetzt. Ab morgen gilt er wieder.'
+              : 'Zum Beispiel bei Krankheit oder einem Ausflug: Der Schul-Modus gilt heute nicht, ab morgen wieder.'}
+          </Text>
+          <Button
+            label={paused ? 'Heute doch wieder sperren' : 'Für heute aussetzen'}
+            variant="secondary"
+            loading={busy}
+            onPress={() => apply({ ...school, pausedUntil: paused ? null : endOfDay(new Date()) })}
+          />
+        </Card>
+      )}
 
       {school.enabled && (
         <>

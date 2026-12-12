@@ -22,6 +22,8 @@ export type SchoolSettings = {
   fixedEnd: number;
   /** Lücken ab dieser Länge sind frei (Freistunde) */
   freeGapMinutes: number;
+  /** Eltern haben den Schul-Modus bis zu diesem Zeitpunkt ausgesetzt (ms), z. B. krank oder Ausflug */
+  pausedUntil?: number | null;
 };
 
 export const DEFAULT_SCHOOL: SchoolSettings = {
@@ -157,6 +159,19 @@ export function fixedBlocks(s: SchoolSettings, now: Date, days = SCHOOL_DAYS_AHE
 export function upcomingBlocks(blocks: SchoolBlock[], now: Date, days = SCHOOL_DAYS_AHEAD): SchoolBlock[] {
   const limit = now.getTime() + days * 24 * 60 * 60_000;
   return blocks.filter((b) => b.end > now.getTime() && b.start < limit).sort((a, b) => a.start - b.start);
+}
+
+/** Ausgesetzte Zeit (Eltern-Freigabe) aus den Blöcken herausnehmen */
+export function applyPause(blocks: SchoolBlock[], pausedUntil: number | null | undefined): SchoolBlock[] {
+  if (!pausedUntil) return blocks;
+  return blocks
+    .filter((b) => b.end > pausedUntil)
+    .map((b) => (b.start < pausedUntil ? { start: pausedUntil, end: b.end } : b));
+}
+
+/** Ende des heutigen Tages (für „heute aussetzen“) */
+export function endOfDay(now: Date): number {
+  return new Date(now.getFullYear(), now.getMonth(), now.getDate() + 1).getTime();
 }
 
 export function activeBlock(blocks: SchoolBlock[], now: Date): SchoolBlock | null {

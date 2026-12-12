@@ -57,6 +57,10 @@ object SchoolGuard {
   fun activeUntil(c: Context, now: Long): Long? =
     loadBlocks(c).filter { now >= it.first && now < it.second }.maxOfOrNull { it.second }
 
+  /** Beginn des nächsten Unterrichts-Blocks, oder null */
+  fun nextStart(c: Context, now: Long): Long? =
+    loadBlocks(c).filter { it.first > now }.minOfOrNull { it.first }
+
   /** Darf diese App auch während des Unterrichts geöffnet werden? */
   fun isAllowed(c: Context, pkg: String): Boolean {
     if (pkg == c.packageName || pkg in ALWAYS_ALLOWED) return true

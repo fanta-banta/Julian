@@ -18,75 +18,59 @@ function ArtLogo() {
   return <Logo size={120} />;
 }
 
-function ArtLimit() {
+function ArtSchedule() {
+  const rows: [string, string, boolean][] = [
+    ['07:55', 'Mathe', false],
+    ['08:45', 'Deutsch', false],
+    ['09:50', 'Englisch', true],
+    ['10:40', 'Bio', false],
+  ];
   return (
-    <View style={art.limit}>
-      <Text style={art.limitNumber}>1 Std.</Text>
-      <View style={art.limitTrack}>
-        <View style={art.limitFill} />
-      </View>
-      <View style={art.limitScale}>
-        <Text style={art.scaleText}>0</Text>
-        <Text style={art.scaleText}>heute</Text>
-      </View>
-    </View>
-  );
-}
-
-function ArtTickets() {
-  return (
-    <View style={art.tickets}>
-      {[0, 1, 2].map((i) => (
-        <View
-          key={i}
-          style={[
-            art.ticket,
-            i === 1 && art.ticketAccent,
-            { transform: [{ rotate: `${(i - 1) * 7}deg` }], marginTop: i === 1 ? 0 : 14 },
-          ]}
-        >
-          <View style={[art.notch, { left: -8 }]} />
-          <View style={[art.notch, { right: -8 }]} />
-          <Text style={art.ticketValue}>+10</Text>
-          <View style={art.perf} />
-          <Text style={art.ticketUnit}>Minuten</Text>
+    <View style={art.plan}>
+      {rows.map(([t, s, off]) => (
+        <View key={t} style={art.planRow}>
+          <Text style={art.planTime}>{t}</Text>
+          <Text style={[art.planSubject, off && art.planOff]}>{off ? `${s} entfällt` : s}</Text>
         </View>
       ))}
     </View>
   );
 }
 
-function ArtParents() {
+function ArtBadge({ value, label }: { value: string; label: string }) {
   return (
     <View style={art.gift}>
-      <Text style={art.giftValue}>+30</Text>
-      <Text style={art.giftLabel}>Minuten von Mama</Text>
+      <Text style={art.giftValue}>{value}</Text>
+      <Text style={art.giftLabel}>{label}</Text>
     </View>
   );
 }
 
+const ArtFree = () => <ArtBadge value="Frei" label="Freistunde" />;
+const ArtPhone = () => <ArtBadge value="110" label="Telefon geht immer" />;
+
 const SLIDES = [
   {
     art: ArtLogo,
-    title: 'Deine Zeit gehört dir.',
-    text: 'Keine Zeit hilft dir, weniger am Handy zu hängen und mehr aus deinem Tag zu machen.',
+    title: 'Unterricht ist handyfrei.',
+    text: 'Keine Zeit sperrt während der Schulstunden alle Apps. Danach gehört dein Handy wieder dir.',
   },
   {
-    art: ArtLimit,
-    title: 'Ein Limit für alles, was dich ablenkt.',
-    text: 'Du wählst die Apps und legst fest, wie viel Zeit sie am Tag oder in der Woche bekommen. Danach ist Pause.',
+    art: ArtSchedule,
+    title: 'Der Stundenplan entscheidet.',
+    text: 'Die Zeiten kommen direkt aus WebUntis. Ohne WebUntis legt ihr einfach feste Schulzeiten fest.',
   },
   {
-    art: ArtTickets,
-    title: 'Tickets für knappe Tage.',
-    text: 'Jedes Ticket bringt dir extra Zeit. Wie viele es pro Woche gibt und wie lang sie sind, legt ihr selbst fest.',
+    art: ArtFree,
+    title: 'Freistunden bleiben frei.',
+    text: 'Fällt eine Stunde aus oder hast du eine Freistunde, kannst du dein Handy ganz normal nutzen.',
   },
   {
-    art: ArtParents,
-    title: 'Im Notfall sind deine Eltern da.',
-    text: 'Frag sie per E-Mail um mehr Zeit. Sie entscheiden von überall, wie viel, und die Zeit kommt sofort bei dir an.',
+    art: ArtPhone,
+    title: 'Telefon geht immer.',
+    text: 'Anrufe und der Notruf funktionieren auch im Unterricht. Ändern können den Schul-Modus nur deine Eltern.',
   },
-];
+]
 
 export function Intro({ onDone }: { onDone: () => void }) {
   const scroller = useRef<ScrollViewInstance>(null);
@@ -209,42 +193,11 @@ const local = StyleSheet.create({
 });
 
 const art = StyleSheet.create({
-  limit: { width: 270, alignItems: 'center' },
-  limitNumber: { fontFamily: fonts.display, color: colors.onPrimary, fontSize: 84, lineHeight: 92, letterSpacing: -4 },
-  limitTrack: { alignSelf: 'stretch', height: 6, backgroundColor: 'rgba(248,242,239,0.16)', marginTop: 18, borderRadius: 3 },
-  limitFill: { height: 6, width: '68%', backgroundColor: colors.amber, borderRadius: 3 },
-  limitScale: { alignSelf: 'stretch', flexDirection: 'row', justifyContent: 'space-between', marginTop: 10 },
-  scaleText: { fontFamily: fonts.medium, fontSize: 12, color: colors.onPrimaryMuted },
-  tickets: { flexDirection: 'row', gap: 12 },
-  ticket: {
-    width: 86,
-    height: 118,
-    borderRadius: 20,
-    backgroundColor: colors.onPrimary,
-    alignItems: 'center',
-    justifyContent: 'center',
-    overflow: 'hidden',
-  },
-  ticketAccent: { backgroundColor: colors.amber },
-  notch: {
-    position: 'absolute',
-    top: '50%',
-    marginTop: -8,
-    width: 16,
-    height: 16,
-    borderRadius: 8,
-    backgroundColor: colors.primary,
-  },
-  perf: {
-    alignSelf: 'stretch',
-    marginHorizontal: 12,
-    marginVertical: 8,
-    borderTopWidth: 1,
-    borderStyle: 'dashed',
-    borderColor: 'rgba(74,14,34,0.3)',
-  },
-  ticketValue: { fontFamily: fonts.display, color: colors.primary, fontSize: 28, lineHeight: 32, letterSpacing: -1 },
-  ticketUnit: { fontFamily: fonts.medium, color: colors.primary, fontSize: 11 },
+  plan: { width: 270, borderRadius: 24, backgroundColor: 'rgba(248,242,239,0.07)', paddingVertical: 8, paddingHorizontal: 18 },
+  planRow: { flexDirection: 'row', alignItems: 'baseline', gap: 16, paddingVertical: 10 },
+  planTime: { fontFamily: fonts.semibold, color: colors.amber, fontSize: 15, width: 52 },
+  planSubject: { fontFamily: fonts.bold, color: colors.onPrimary, fontSize: 18 },
+  planOff: { color: colors.onPrimaryMuted, textDecorationLine: 'line-through' },
   gift: {
     width: 210,
     height: 210,

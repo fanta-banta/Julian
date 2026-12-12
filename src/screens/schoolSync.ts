@@ -1,4 +1,5 @@
 import {
+  applyPause,
   fixedBlocks,
   lessonsToBlocks,
   normalizeIcalUrl,
@@ -72,7 +73,7 @@ export async function syncSchool(
     }
     all = cache?.blocks ?? [];
   }
-  const blocks = upcomingBlocks(all, now);
+  const blocks = applyPause(upcomingBlocks(all, now), school.pausedUntil);
   await adapter.setSchoolBlocks(blocks);
   return { school, blocks, cache };
 }

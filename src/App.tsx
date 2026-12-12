@@ -8,18 +8,16 @@ import { StatusBar } from 'expo-status-bar';
 import React, { useEffect, useMemo, useState } from 'react';
 import { ActivityIndicator, Platform, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaProvider, SafeAreaView } from 'react-native-safe-area-context';
-import { isLocked, Settings } from './logic/rules';
 import { getRuntime } from './platform/runtime';
 import { screenTime } from './platform/screenTime';
 import { Dashboard } from './screens/Dashboard';
-import { Emergency } from './screens/Emergency';
 import { Intro } from './screens/Intro';
 import { Onboarding } from './screens/Onboarding';
 import { DialogHost } from './dialog';
 import { storage } from './storage';
 import { Button, Card, colors, fonts, Logo, Screen, styles } from './ui';
 
-type Route = 'loading' | 'intro' | 'welcome' | 'unavailable' | 'onboarding' | 'dashboard' | 'emergency';
+type Route = 'loading' | 'intro' | 'welcome' | 'unavailable' | 'onboarding' | 'dashboard';
 
 export default function App() {
   const nativeAvailable = useMemo(() => screenTime.isAvailable(), []);
@@ -27,7 +25,7 @@ export default function App() {
   const [demo, setDemo] = useState(Platform.OS === 'web');
   const runtime = useMemo(() => getRuntime(demo), [demo]);
   const [route, setRoute] = useState<Route>('loading');
-  const [settings, setSettings] = useState<Settings | null>(null);
+  const [setupDone, setSetupDone] = useState(false);
   const [fontsLoaded, fontError] = useFonts({
     Manrope_400Regular,
     Manrope_500Medium,
@@ -37,39 +35,33 @@ export default function App() {
   });
 
   useEffect(() => {
-    Promise.all([storage.loadSettings(), storage.loadIntroSeen()]).then(([s, introSeen]) => {
-      setSettings(s);
-      if (s && (nativeAvailable || Platform.OS === 'web')) setRoute('dashboard');
+    Promise.all([storage.loadSetupDone(), storage.loadIntroSeen()]).then(([done, introSeen]) => {
+      setSetupDone(done);
+      if (done && (nativeAvailable || Platform.OS === 'web')) setRoute('dashboard');
       else setRoute(introSeen ? 'welcome' : 'intro');
     });
   }, [nativeAvailable]);
 
   const startChild = () => {
     if (!nativeAvailable && !demo) setRoute('unavailable');
-    else setRoute(settings ? 'dashboard' : 'onboarding');
+    else setRoute(setupDone ? 'dashboard' : 'onboarding');
   };
 
   const startDemo = () => {
     setDemo(true);
-    setRoute(settings ? 'dashboard' : 'onboarding');
+    setRoute(setupDone ? 'dashboard' : 'onboarding');
   };
 
-  const finishOnboarding = async (s: Settings, parentPassword: string) => {
-    await storage.saveParentPassword(parentPassword);
-    await storage.saveSettings(s);
-    setSettings(s);
+  const finishOnboarding = async (parentCode: string) => {
+    await storage.saveParentPassword(parentCode);
+    await storage.saveSetupDone();
+    setSetupDone(true);
     setRoute('dashboard');
-  };
-
-  const changeSettings = () => {
-    // Sicherheitsnetz: nur nach Ablauf der Sperre
-    if (settings && isLocked(settings, new Date())) return;
-    setRoute('onboarding');
   };
 
   const resetDemo = async () => {
     await storage.clearAll();
-    setSettings(null);
+    setSetupDone(false);
     setRoute('intro');
   };
 
@@ -99,7 +91,7 @@ export default function App() {
           <View style={local.welcomeTop}>
             <Logo size={84} />
             <Text style={local.brand}>Keine Zeit</Text>
-            <Text style={local.slogan}>nutz deine zeit.</Text>
+            <Text style={local.slogan}>Unterricht ist handyfrei.</Text>
           </View>
           <View style={local.welcomeButtons}>
             <Button label="Einrichtung starten" variant="light" onPress={startChild} />
@@ -128,21 +120,10 @@ export default function App() {
       );
       break;
     case 'onboarding':
-      content = <Onboarding runtime={runtime} initial={settings} onDone={finishOnboarding} />;
-      break;
-    case 'emergency':
-      content = <Emergency runtime={runtime} settings={settings!} onClose={() => setRoute('dashboard')} />;
+      content = <Onboarding runtime={runtime} onDone={finishOnboarding} />;
       break;
     case 'dashboard':
-      content = (
-        <Dashboard
-          runtime={runtime}
-          settings={settings!}
-          onChangeSettings={changeSettings}
-          onEmergency={() => setRoute('emergency')}
-          onResetDemo={demo ? resetDemo : undefined}
-        />
-      );
+      content = <Dashboard runtime={runtime} onResetDemo={demo ? resetDemo : undefined} />;
       break;
   }
 

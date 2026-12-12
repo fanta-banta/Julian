@@ -2,6 +2,43 @@
 
 Hier steht jede Änderung, damit du nachvollziehen kannst, was gemacht wurde. Die neuesten stehen oben.
 
+## 12.12.2026, Umbau: Keine Zeit ist jetzt nur noch der Schul-Modus
+
+Auf deinen Wunsch („der schulmodus soll das einzige der app sein“) habe ich alles entfernt, was nicht zur
+Schul-Idee gehört. **Gesichert:** Der komplette Stand davor liegt auf GitHub im Zweig `vor-schulmodus-umbau`
+(Commit 2ba8ce4). Von dort lässt sich jederzeit alles zurückholen.
+
+**Entfernt**
+- Apps auswählen, Ausnahme-Apps, Tageslimit / Wochenguthaben, Sperrfrist der Einstellungen
+- Tickets, Zeit-Konto, Übertrag ungenutzter Zeit, eigene Zeit für einzelne Apps und deren Verlängerung
+- Notfall per E-Mail samt Server (Ordner `supabase/`, Eltern-Seite `eltern-seite/`, EINRICHTUNG-EMAIL.md)
+  und die Eltern-Zeit vor Ort
+- Name/Spitzname und Eltern-E-Mail bei der Einrichtung, Anzeige „Zeit pro App“
+- Android: Zählen der Minuten pro App, Gesamtlimit, App-Liste; iPhone: Limit-Überwachung und Tickets
+
+**Behalten, weil es zur Schule passt**
+- Eltern-Code (4–8 Ziffern): Ohne ihn könnte das Kind den Schul-Modus einfach ausschalten.
+- Schutz gegen Tricks: verstellte Uhr, Schutz vor dem Löschen, Warnung bei fehlender Berechtigung.
+- Intro-Folien (neu getextet) und das Design.
+
+**Neu bzw. umgebaut**
+- Einrichtung in 4 Schritten: Erlaubnis → Eltern-Code → „Wann ist Unterricht?“ (WebUntis-Link oder feste
+  Schulzeiten, Weiter erst, wenn Zeiten da sind) → „Alles bereit“ mit „Schul-Modus starten“.
+- Übersicht „Schule“: groß „Unterricht.“ (mit Fortschritt bis Schulschluss), „Frei.“, „Ausgesetzt.“ oder „Aus.“,
+  darunter die nächsten Sperrzeiten, Hinweis „Telefon und Notruf gehen immer“, Eltern-Bereich.
+- Eltern-Bereich: Schul-Modus ein/aus, **„Für heute aussetzen“** (Krankheit, Ausflug; ab morgen gilt er wieder),
+  Zeiten ändern. Das ersetzt die alte Notfall-Freigabe.
+- Android-Sperrbildschirm: „Unterricht – bis 13:15 Uhr“, mit Knopf „Telefon“ statt „Ticket / Notfall“.
+- iPhone-Sperrbildschirm: „Unterricht“ in Kirsch statt „Keine Zeit mehr“.
+- Startbildschirm: Slogan „Unterricht ist handyfrei.“
+- Ist der Schul-Modus aus, beendet Android den Hintergrund-Dienst ganz.
+
+**Hinweise**
+- Gespeicherte Daten aus der alten Version werden nicht übernommen; nach dem Update richtet man die App neu ein.
+- Neuer Android- und iPhone-Code, auf einem echten Handy noch nicht getestet (Kotlin kompiliert).
+- Tests: 27 grün (Einrichtung mit Stundenplan und festen Zeiten, Unterricht auf der Übersicht, Eltern-Bereich
+  mit Aussetzen und Ausschalten, Stundenplan lesen, Uhr-Schutz, Android-Adapter).
+
 ## 12.12.2026, Schul-Modus mit WebUntis-Stundenplan
 
 Neu: Während des Unterrichts sind **alle Apps gesperrt**, bis der Unterricht vorbei ist. Telefon und Notruf gehen

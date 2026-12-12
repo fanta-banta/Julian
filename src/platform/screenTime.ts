@@ -1,4 +1,4 @@
-// Fallback (Web / unbekannte Plattform). iOS nutzt screenTime.ios.ts.
+// Fallback (Web / unbekannte Plattform). iOS nutzt screenTime.ios.ts, Android screenTime.android.ts.
 import type { ScreenTimeAdapter } from './types';
 
 export const screenTime: ScreenTimeAdapter = {
@@ -6,14 +6,5 @@ export const screenTime: ScreenTimeAdapter = {
   unavailableReason: () => 'Diese App funktioniert nur auf iPhone und Android-Handys.',
   getPermissionSteps: async () => [],
   requestPermission: async () => {},
-  applyRules: async () => {},
-  ensureRunning: async () => {},
-  grantBonus: async () => {},
-  isLimitReached: async () => false,
-  getUsedMinutes: async () => null,
-  supportsAppDetails: false,
-  getUsageByApp: async () => null,
-  getPreviousPeriodUsedMinutes: async () => null,
-  setAppLimits: async () => {},
   setSchoolBlocks: async () => {},
 };
