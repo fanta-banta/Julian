@@ -221,7 +221,7 @@ export function Dashboard({
         subtitle={
           forSettings
             ? 'Nur ein Elternteil kann die Einstellungen ändern.'
-            : 'Zeit sparen und Limits für einzelne Apps, nur mit dem Bildschirmcode.'
+            : 'Zeit für einzelne Apps und Zeit sparen, nur mit dem Bildschirmcode.'
         }
         demoCode={runtime.demo ? DEMO_CODE : undefined}
         onVerified={() => {
@@ -358,11 +358,14 @@ export function Dashboard({
                   <View style={local.usageBar}>
                     <View style={[local.usageFill, { width: `${Math.round((u.minutes / maxUsage) * 100)}%` }]} />
                   </View>
-                  {cap != null && <Text style={local.usageCap}>Eigenes Limit: {formatMinutesDe(cap)} pro Tag</Text>}
+                  {cap != null && <Text style={local.usageCap}>Eigene Zeit: {formatMinutesDe(cap)} pro Tag</Text>}
                 </View>
               );
             })}
           </View>
+        )}
+        {adapter.supportsAppDetails && (
+          <Button label="Zeit für einzelne Apps festlegen" variant="secondary" onPress={() => setView('codeParent')} />
         )}
       </Card>
 
@@ -408,8 +411,8 @@ export function Dashboard({
       <Card>
         <Text style={local.cardTitle}>Für Eltern</Text>
         <Text style={[styles.muted, local.status]}>
-          Mit dem Bildschirmcode jederzeit: ungenutzte Zeit {weekly ? 'auf die nächste Woche' : 'auf den nächsten Tag'}{' '}
-          übertragen und eigene Limits für einzelne Apps festlegen.
+          Mit dem Bildschirmcode jederzeit: eine eigene Zeit für einzelne Apps festlegen und ungenutzte Zeit{' '}
+          {weekly ? 'auf die nächste Woche' : 'auf den nächsten Tag'} übertragen.
         </Text>
         <Button label="Eltern-Bereich öffnen" variant="secondary" onPress={() => setView('codeParent')} />
       </Card>

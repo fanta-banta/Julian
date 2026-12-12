@@ -53,7 +53,7 @@ export function ParentOptions({ runtime, settings, onClose }: { runtime: Runtime
     return (
       <Screen
         eyebrow="Eltern-Bereich"
-        title="Limit für einzelne Apps"
+        title="Zeit für einzelne Apps"
         subtitle="Wähle eine oder mehrere Apps. Das Limit gilt jeden Tag, zusätzlich zur gemeinsamen Zeit."
         scrollable={runtime.pickerScrollable}
         footer={
@@ -61,7 +61,7 @@ export function ParentOptions({ runtime, settings, onClose }: { runtime: Runtime
             <Text style={local.pickTitle}>Wie lange pro Tag?</Text>
             <Chips options={APP_LIMIT_OPTIONS} value={minutes} onChange={setMinutes} format={(m) => formatMinutesDe(m)} />
             <Button
-              label={ids.length ? `Limit speichern (${ids.length} ${ids.length === 1 ? 'App' : 'Apps'})` : 'Limit speichern'}
+              label={ids.length ? `Zeit speichern (${ids.length} ${ids.length === 1 ? 'App' : 'Apps'})` : 'Zeit speichern'}
               disabled={ids.length === 0}
               loading={saving}
               onPress={async () => {
@@ -111,14 +111,14 @@ export function ParentOptions({ runtime, settings, onClose }: { runtime: Runtime
       </Card>
 
       <Card>
-        <Text style={local.cardTitle}>Limits für einzelne Apps</Text>
+        <Text style={local.cardTitle}>Zeit für einzelne Apps</Text>
         <Text style={[styles.muted, local.note]}>
           {supported
-            ? 'Eigene Tageslimits für bestimmte Apps, unabhängig von der gemeinsamen Zeit. Ist das Limit erreicht, wird nur diese App gesperrt.'
+            ? 'Eine eigene Zeit pro Tag für bestimmte Apps, unabhängig von der gemeinsamen Zeit. Ist sie aufgebraucht, wird nur diese App gesperrt.'
             : 'Auf dem iPhone sind Einzel-Limits in dieser Version noch nicht möglich. Du kannst sie in den iPhone-Einstellungen unter Bildschirmzeit festlegen.'}
         </Text>
         {options.appLimits.length === 0 ? (
-          supported && <Text style={[styles.muted, local.empty]}>Noch keine Einzel-Limits.</Text>
+          supported && <Text style={[styles.muted, local.empty]}>Noch keine eigenen Zeiten.</Text>
         ) : (
           options.appLimits.map((l) => (
             <View key={l.id} style={local.row}>
@@ -130,7 +130,7 @@ export function ParentOptions({ runtime, settings, onClose }: { runtime: Runtime
               </View>
               <Pressable
                 accessibilityRole="button"
-                accessibilityLabel={`Limit für ${l.label} entfernen`}
+                accessibilityLabel={`Zeit für ${l.label} entfernen`}
                 onPress={() => save({ ...options, appLimits: removeAppLimit(options.appLimits, l.id) })}
                 style={local.remove}
               >
@@ -139,7 +139,7 @@ export function ParentOptions({ runtime, settings, onClose }: { runtime: Runtime
             </View>
           ))
         )}
-        {supported && <Button label="App-Limit hinzufügen" variant="secondary" onPress={() => setAdding(true)} />}
+        {supported && <Button label="Zeit für eine App festlegen" variant="secondary" onPress={() => setAdding(true)} />}
       </Card>
     </Screen>
   );

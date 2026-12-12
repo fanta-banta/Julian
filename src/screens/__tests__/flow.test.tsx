@@ -76,6 +76,8 @@ describe('Einrichtung', () => {
       await fireEvent.press(screen.getByText(label));
     }
     await fireEvent.press(screen.getByText('Weiter mit 1 Std. pro Tag'));
+    expect(screen.getByText('Zeit für einzelne Apps')).toBeTruthy();
+    await fireEvent.press(screen.getByText('Weiter ohne eigene Zeiten'));
     await fireEvent.press(screen.getByText('Verstanden, weiter'));
     await fireEvent.press(screen.getByRole('checkbox'));
     await fireEvent.press(screen.getByText('Einstellungen bestätigen'));
@@ -146,6 +148,11 @@ describe('Einrichtung', () => {
     await fireEvent.press(screen.getByLabelText('30 Minuten mehr'));
     await fireEvent.press(screen.getByText('Weiter mit 7 Std. 30 Min. pro Woche'));
 
+    // 6b. Eigene Zeit für einzelne Apps (Instagram 30 Min., auch für die Ausnahme YouTube möglich)
+    expect(screen.getByText('Zeit für einzelne Apps')).toBeTruthy();
+    await fireEvent.press(screen.getAllByText('30 Min.')[0]);
+    await fireEvent.press(screen.getByText('Weiter mit 1 App-Limit'));
+
     // 7. Tickets
     expect(screen.getByText('Du bekommst 3 Tickets')).toBeTruthy();
     await fireEvent.press(screen.getByText('5'));
@@ -156,6 +163,7 @@ describe('Einrichtung', () => {
     // 8. Hinweis, Bestätigen erst nach Häkchen
     expect(screen.getByText(/erst nach Ablauf der folgenden Woche möglich/)).toBeTruthy();
     expect(screen.getByText('mama@gmx.de')).toBeTruthy();
+    expect(screen.getByText('Instagram 30 Min.')).toBeTruthy();
     await fireEvent.press(screen.getByText('Einstellungen bestätigen'));
     expect(alert).not.toHaveBeenCalled();
     await fireEvent.press(screen.getByRole('checkbox'));
@@ -175,6 +183,7 @@ describe('Einrichtung', () => {
     expect(settings.selection.packages).toEqual(['Instagram', 'TikTok', 'YouTube']);
     expect(settings.exceptions?.packages).toEqual(['YouTube']);
     expect(new Date(settings.lockedUntil).getDay()).toBe(1); // Montag
+    expect((await storage.loadParentOptions()).appLimits).toEqual([{ id: 'Instagram', label: 'Instagram', minutes: 30 }]);
     const plan = applyRules.mock.calls[0][0] as EnforcementPlan;
     expect(plan).toMatchObject({ mode: 'weekly', limitMinutes: 450, bonusMinutes: 0 });
   });
@@ -283,7 +292,7 @@ describe('Eltern-Bereich', () => {
     const runtime = makeRuntime({ isLimitReached: async () => false, getUsedMinutes: async () => 5, setAppLimits });
     await render(wrap(dash(runtime)));
     await waitFor(() => expect(screen.getByText('Eltern-Bereich öffnen')).toBeTruthy());
-    await fireEvent.press(screen.getByText('Eltern-Bereich öffnen'));
+    await fireEvent.press(screen.getByText('Zeit für einzelne Apps festlegen'));
     await typeCode(PW);
     await waitFor(() => expect(screen.getByText('Für Eltern')).toBeTruthy());
 
@@ -291,14 +300,14 @@ describe('Eltern-Bereich', () => {
     await waitFor(() => expect(screen.getByRole('switch').props.accessibilityState?.checked).toBe(true));
     expect((await storage.loadParentOptions()).rollover).toBe(true);
 
-    await fireEvent.press(screen.getByText('App-Limit hinzufügen'));
+    await fireEvent.press(screen.getByText('Zeit für eine App festlegen'));
     await fireEvent.press(screen.getByText('YouTube'));
     await fireEvent.press(screen.getByText('45 Min.'));
-    await fireEvent.press(screen.getByText('Limit speichern (1 App)'));
+    await fireEvent.press(screen.getByText('Zeit speichern (1 App)'));
     await waitFor(() => expect(screen.getByText('45 Min. pro Tag')).toBeTruthy());
     expect(setAppLimits).toHaveBeenLastCalledWith([{ id: 'YouTube', label: 'YouTube', minutes: 45 }]);
 
-    await fireEvent.press(screen.getByLabelText('Limit für YouTube entfernen'));
+    await fireEvent.press(screen.getByLabelText('Zeit für YouTube entfernen'));
     await waitFor(() => expect(screen.queryByText('45 Min. pro Tag')).toBeNull());
     expect(setAppLimits).toHaveBeenLastCalledWith([]);
     await fireEvent.press(screen.getByText('Fertig'));
@@ -315,7 +324,7 @@ describe('Eltern-Bereich', () => {
     await typeCode(PW);
     await waitFor(() => expect(screen.getByText('Für Eltern')).toBeTruthy());
     expect(screen.getByRole('switch').props.accessibilityState?.disabled).toBe(true);
-    expect(screen.queryByText('App-Limit hinzufügen')).toBeNull();
+    expect(screen.queryByText('Zeit für eine App festlegen')).toBeNull();
   });
 });
 

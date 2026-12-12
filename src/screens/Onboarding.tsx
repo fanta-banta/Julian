@@ -1,6 +1,8 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import { AppState, Pressable, StyleSheet, Text, View } from 'react-native';
 import { CODE_LENGTH, CODE_LENGTH_OPTIONS, isValidCode } from '../logic/parentCode';
+import { APP_LIMIT_OPTIONS, upsertAppLimits } from '../logic/parentOptions';
+import { storage } from '../storage';
 import {
   AppSelection,
   bonusMinutesForPeriod,
@@ -22,12 +24,28 @@ import {
 import { DEMO_CHILD_NAME, DEMO_CODE, DEMO_PARENT_EMAIL, DEMO_SELECTION } from '../platform/demo';
 import { PinPad } from '../pin';
 import type { Runtime } from '../platform/runtime';
-import type { PermissionStep } from '../platform/types';
+import type { AppLimit, PermissionStep } from '../platform/types';
 import { Button, Card, CheckDot, Chips, colors, Field, fonts, Screen, styles, TicketIcons, WarningBox } from '../ui';
 import { Dialog } from '../dialog';
 
-type Step = 'name' | 'permissions' | 'parent' | 'mode' | 'apps' | 'exceptions' | 'limit' | 'tickets' | 'confirm';
-const ORDER: Step[] = ['name', 'permissions', 'parent', 'mode', 'apps', 'exceptions', 'limit', 'tickets', 'confirm'];
+type Step = 'name' | 'permissions' | 'parent' | 'mode' | 'apps' | 'exceptions' | 'limit' | 'appLimits' | 'tickets' | 'confirm';
+const ORDER: Step[] = ['name', 'permissions', 'parent', 'mode', 'apps', 'exceptions', 'limit', 'appLimits', 'tickets', 'confirm'];
+
+/** "Ohne" = kein eigenes Limit */
+const APP_LIMIT_CHOICES = [0, ...APP_LIMIT_OPTIONS];
+
+/** Alle gewählten Apps (begrenzte und Ausnahmen), jede nur einmal */
+function appsOf(selection: AppSelection | null, exceptions: AppSelection | null): { id: string; label: string; exception: boolean }[] {
+  const out = new Map<string, { id: string; label: string; exception: boolean }>();
+  const add = (sel: AppSelection | null, exception: boolean) =>
+    (sel?.packages ?? []).forEach((id, i) => {
+      const label = sel?.labels?.[i] ?? id;
+      out.set(id, { id, label, exception });
+    });
+  add(selection, false);
+  add(exceptions, true);
+  return [...out.values()];
+}
 
 const periodWord = (mode: Mode) => (mode === 'weekly' ? 'pro Woche' : 'pro Tag');
 
@@ -53,6 +71,13 @@ export function Onboarding({
   const [limit, setLimit] = useState<number>(initial?.limitMinutes ?? LIMIT_RANGE.daily.initial);
   const [ticketCount, setTicketCount] = useState<number>(initial?.ticketsPerWeek ?? TICKETS_PER_WEEK);
   const [ticketMinutes, setTicketMinutes] = useState<number>(initial?.ticketMinutes ?? TICKET_MINUTES);
+
+  const [appLimits, setAppLimits] = useState<AppLimit[]>([]);
+  useEffect(() => {
+    storage.loadParentOptions().then((o) => setAppLimits(o.appLimits));
+  }, []);
+  const setAppLimit = (app: { id: string; label: string }, minutes: number) =>
+    setAppLimits((cur) => (minutes > 0 ? upsertAppLimits(cur, [app], minutes) : cur.filter((l) => l.id !== app.id)));
 
   const index = ORDER.indexOf(step);
   const next = () => setStep(ORDER[Math.min(index + 1, ORDER.length - 1)]);
@@ -220,6 +245,57 @@ export function Onboarding({
         </Screen>
       );
 
+    case 'appLimits': {
+      const apps = appsOf(selection, exceptions);
+      const supported = runtime.adapter.supportsAppDetails;
+      const count = appLimits.filter((l) => apps.some((a) => a.id === l.id)).length;
+      return (
+        <Screen
+          {...common}
+          eyebrow="Freiwillig"
+          title="Zeit für einzelne Apps"
+          subtitle={
+            supported
+              ? 'Hier kann ein Elternteil für einzelne Apps eine eigene Zeit pro Tag festlegen. Ist sie aufgebraucht, wird nur diese App gesperrt, auch wenn noch gemeinsame Zeit übrig ist.'
+              : 'Auf dem iPhone gibt Apple die Minuten pro App nicht an Apps weiter. Eigene Zeiten für einzelne Apps lassen sich dort in den iPhone-Einstellungen unter Bildschirmzeit festlegen.'
+          }
+          footer={
+            <>
+              <Button
+                label={count > 0 ? `Weiter mit ${count} ${count === 1 ? 'App-Limit' : 'App-Limits'}` : 'Weiter ohne eigene Zeiten'}
+                onPress={next}
+              />
+              {backButton}
+            </>
+          }
+        >
+          {supported &&
+            apps.map((app) => {
+              const current = appLimits.find((l) => l.id === app.id)?.minutes ?? 0;
+              return (
+                <Card key={app.id}>
+                  <Text style={local.pickTitle}>
+                    {app.label}
+                    {app.exception ? <Text style={styles.muted}>  (Ausnahme)</Text> : null}
+                  </Text>
+                  <Chips
+                    options={APP_LIMIT_CHOICES}
+                    value={current}
+                    onChange={(m) => setAppLimit(app, m)}
+                    format={(m) => (m === 0 ? 'Ohne' : formatMinutesDe(m))}
+                  />
+                </Card>
+              );
+            })}
+          {supported && (
+            <Text style={styles.muted}>
+              Das geht auch später jederzeit im Eltern-Bereich, dann auch für weitere Apps.
+            </Text>
+          )}
+        </Screen>
+      );
+    }
+
     case 'tickets': {
       const word = ticketCount === 1 ? 'Ticket' : 'Tickets';
       return (
@@ -277,6 +353,7 @@ export function Onboarding({
           parentEmail={parentEmail}
           childName={childName}
           limit={limit}
+          appLimits={appLimits}
           onBack={back}
           onDone={onDone}
         />
@@ -487,6 +564,7 @@ function ConfirmStep({
   parentEmail,
   childName,
   limit,
+  appLimits,
   onBack,
   onDone,
 }: {
@@ -502,6 +580,7 @@ function ConfirmStep({
   parentEmail: string;
   childName: string;
   limit: number;
+  appLimits: AppLimit[];
   onBack: () => void;
   onDone: (s: Settings, pw: string) => Promise<void> | void;
 }) {
@@ -535,6 +614,10 @@ function ConfirmStep({
         exceptions: settings.exceptions,
         bonusMinutes: bonusMinutesForPeriod(settings.mode, null, null, now),
       });
+      // Eigene Zeiten für einzelne Apps (Eltern-Option, später im Eltern-Bereich änderbar)
+      const options = await storage.loadParentOptions();
+      await storage.saveParentOptions({ ...options, appLimits });
+      await runtime.adapter.setAppLimits(appLimits);
       await onDone(settings, code);
     } catch (e: any) {
       setSaving(false);
@@ -571,6 +654,7 @@ function ConfirmStep({
           ['Begrenzte Apps', selection.summary],
           ['Ohne Limit', exceptions && exceptions.count > 0 ? exceptions.summary : 'keine'],
           [mode === 'weekly' ? 'Wochenguthaben' : 'Tageslimit', `${formatMinutesDe(limit)} ${periodWord(mode)}`],
+          ['Eigene Zeit für Apps', appLimits.length ? appLimits.map((l) => `${l.label} ${formatMinutesDe(l.minutes)}`).join(', ') : 'keine'],
           ['Tickets', `${ticketCount} pro Woche, je +${ticketMinutes} Min.`],
           ['Mehr Zeit anfragen bei', parentEmail.trim().toLowerCase()],
           ['Bildschirmcode', 'festgelegt'],
