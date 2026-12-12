@@ -22,8 +22,6 @@ export type SchoolSettings = {
   fixedEnd: number;
   /** Lücken ab dieser Länge sind frei (Freistunde) */
   freeGapMinutes: number;
-  /** Eltern haben den Schul-Modus bis zu diesem Zeitpunkt ausgesetzt (ms), z. B. krank oder Ausflug */
-  pausedUntil?: number | null;
 };
 
 export const DEFAULT_SCHOOL: SchoolSettings = {
@@ -161,17 +159,32 @@ export function upcomingBlocks(blocks: SchoolBlock[], now: Date, days = SCHOOL_D
   return blocks.filter((b) => b.end > now.getTime() && b.start < limit).sort((a, b) => a.start - b.start);
 }
 
-/** Ausgesetzte Zeit (Eltern-Freigabe) aus den Blöcken herausnehmen */
-export function applyPause(blocks: SchoolBlock[], pausedUntil: number | null | undefined): SchoolBlock[] {
-  if (!pausedUntil) return blocks;
-  return blocks
-    .filter((b) => b.end > pausedUntil)
-    .map((b) => (b.start < pausedUntil ? { start: pausedUntil, end: b.end } : b));
+/**
+ * Montag 00:00 der kommenden Woche (Grundlage für changeStart). So kann niemand den Schul-Modus
+ * spontan ausschalten, um im Unterricht ans Handy zu kommen.
+ */
+export function nextMonday(now: Date): number {
+  const daysUntil = 7 - ((now.getDay() + 6) % 7); // Montag -> 7, Sonntag -> 1
+  return new Date(now.getFullYear(), now.getMonth(), now.getDate() + daysUntil).getTime();
 }
 
-/** Ende des heutigen Tages (für „heute aussetzen“) */
-export function endOfDay(now: Date): number {
-  return new Date(now.getFullYear(), now.getMonth(), now.getDate() + 1).getTime();
+/**
+ * Ab wann eine Änderung gilt: nach Ablauf der folgenden Woche (Montag danach), also mindestens 7 Tage.
+ * Sonst könnte man sonntags abends ausschalten und montags im Unterricht frei haben.
+ */
+export function changeStart(now: Date): number {
+  return nextMonday(new Date(now.getFullYear(), now.getMonth(), now.getDate() + 7, now.getHours()));
+}
+
+/** Eine gespeicherte Änderung, die ab "from" gilt */
+export type PendingSchool = { school: SchoolSettings; from: number };
+
+const DAY_LONG = ['Sonntag', 'Montag', 'Dienstag', 'Mittwoch', 'Donnerstag', 'Freitag', 'Samstag'];
+
+/** z. B. "Montag, 14.12." */
+export function formatDateDe(ms: number): string {
+  const d = new Date(ms);
+  return `${DAY_LONG[d.getDay()]}, ${d.getDate()}.${d.getMonth() + 1}.`;
 }
 
 export function activeBlock(blocks: SchoolBlock[], now: Date): SchoolBlock | null {

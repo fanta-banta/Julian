@@ -53,7 +53,7 @@ export const screenTime: ScreenTimeAdapter = {
     if (native.wasProtectionRemoved?.() && !native.isProtectionActive?.()) {
       out.push({
         kind: 'protection',
-        text: 'Der Schutz vor dem Löschen wurde ausgeschaltet. Bitte gemeinsam mit einem Elternteil wieder einschalten.',
+        text: 'Der Schutz vor dem Löschen wurde ausgeschaltet. Bitte unter „Erlaubnis“ wieder einschalten.',
       });
     }
     return out;

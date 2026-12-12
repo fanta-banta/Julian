@@ -1,12 +1,11 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import { AppState, StyleSheet, Text, View } from 'react-native';
 import { formatTodayDe } from '../logic/clock';
-import { activeBlock, formatClock, formatWhen, nextBlock, SchoolBlock } from '../logic/school';
-import { DEMO_CODE } from '../platform/demo';
+import { activeBlock, formatClock, formatDateDe, formatWhen, nextBlock, PendingSchool, SchoolBlock } from '../logic/school';
 import type { Runtime } from '../platform/runtime';
 import type { TamperWarning } from '../platform/types';
-import { CodeLock } from '../pin';
 import { Button, Card, colors, fonts, Screen, styles, WarningBox } from '../ui';
+import { storage } from '../storage';
 import { clockWarnings } from './clock';
 import { SchoolMode } from './SchoolMode';
 import { SchoolStatus, syncSchool } from './schoolSync';
@@ -15,7 +14,7 @@ const REFRESH_MS = 30_000;
 
 /**
  * Übersicht: Ist gerade Unterricht (alle Apps gesperrt) oder frei? Wann ist der nächste Unterricht?
- * Eltern kommen mit dem Code in den Eltern-Bereich (Zeiten ändern, heute aussetzen, ausschalten).
+ * Zeiten lassen sich ändern, die Änderung gilt aber erst nach Ablauf der folgenden Woche.
  */
 export function Dashboard({ runtime, onResetDemo }: { runtime: Runtime; onResetDemo?: () => void }) {
   const { adapter } = runtime;
@@ -23,7 +22,8 @@ export function Dashboard({ runtime, onResetDemo }: { runtime: Runtime; onResetD
   const [school, setSchool] = useState<SchoolStatus | null>(null);
   const [missingPermission, setMissingPermission] = useState(false);
   const [tamper, setTamper] = useState<TamperWarning[]>([]);
-  const [view, setView] = useState<'main' | 'code' | 'parent'>('main');
+  const [view, setView] = useState<'main' | 'change'>('main');
+  const [pending, setPending] = useState<PendingSchool | null>(null);
 
   const refresh = useCallback(async () => {
     const current = new Date();
@@ -31,6 +31,7 @@ export function Dashboard({ runtime, onResetDemo }: { runtime: Runtime; onResetD
     try {
       // Stundenplan aktualisieren und Unterrichtszeiten ans Handy geben
       setSchool(await syncSchool(adapter, current, { demo: runtime.demo }));
+      setPending(await storage.loadPendingSchool());
     } catch {
       // beim nächsten Aktualisieren erneut
     }
@@ -53,19 +54,7 @@ export function Dashboard({ runtime, onResetDemo }: { runtime: Runtime; onResetD
     };
   }, [refresh]);
 
-  if (view === 'code') {
-    return (
-      <CodeLock
-        title="Eltern-Bereich"
-        subtitle="Unterrichtszeiten ändern, heute aussetzen oder den Schul-Modus ausschalten."
-        demoCode={runtime.demo ? DEMO_CODE : undefined}
-        onVerified={() => setView('parent')}
-        onCancel={() => setView('main')}
-      />
-    );
-  }
-
-  if (view === 'parent') {
+  if (view === 'change') {
     return (
       <SchoolMode
         runtime={runtime}
@@ -81,7 +70,6 @@ export function Dashboard({ runtime, onResetDemo }: { runtime: Runtime; onResetD
   const blocks = school?.blocks ?? [];
   const active = enabled ? activeBlock(blocks, now) : null;
   const next = enabled ? nextBlock(blocks, now) : null;
-  const paused = enabled && !!school?.school.pausedUntil && school.school.pausedUntil > now.getTime();
   const progress = active ? Math.min(1, (now.getTime() - active.start) / (active.end - active.start)) : null;
 
   let word = 'Frei.';
@@ -90,13 +78,10 @@ export function Dashboard({ runtime, onResetDemo }: { runtime: Runtime; onResetD
     : 'In den nächsten zwei Wochen ist kein Unterricht eingetragen.';
   if (!enabled) {
     word = 'Aus.';
-    note = 'Der Schul-Modus ist ausgeschaltet. Ein Elternteil kann ihn im Eltern-Bereich einschalten.';
+    note = 'Der Schul-Modus ist ausgeschaltet. Unter „Einstellungen“ kannst du ihn wieder einschalten.';
   } else if (active) {
     word = 'Unterricht.';
     note = `Bis ${formatClock(active.end)} Uhr sind alle Apps gesperrt. Telefon und Notruf gehen immer.`;
-  } else if (paused) {
-    word = 'Ausgesetzt.';
-    note = 'Ein Elternteil hat den Schul-Modus für heute ausgesetzt. Ab morgen gilt er wieder.';
   }
 
   return (
@@ -139,12 +124,25 @@ export function Dashboard({ runtime, onResetDemo }: { runtime: Runtime; onResetD
       </Card>
 
       <Card>
-        <Text style={local.cardTitle}>Für Eltern</Text>
+        <Text style={local.cardTitle}>Einstellungen</Text>
         <Text style={[styles.muted, local.status]}>
-          Mit dem Eltern-Code: Unterrichtszeiten ändern, den Schul-Modus heute aussetzen (z. B. bei Krankheit oder
-          einem Ausflug) oder ganz ausschalten.
+          {pending
+            ? pending.school.enabled
+              ? `Neue Zeiten sind gespeichert und gelten ab ${formatDateDe(pending.from)}`
+              : `Der Schul-Modus ist ab ${formatDateDe(pending.from)} aus.`
+            : 'Zeiten ändern oder den Schul-Modus beenden geht jederzeit, gilt aber erst nach Ablauf der folgenden Woche. So kann niemand ihn spontan ausschalten.'}
         </Text>
-        <Button label="Eltern-Bereich öffnen" variant="secondary" onPress={() => setView('code')} />
+        <Button label="Zeiten ändern" variant="secondary" onPress={() => setView('change')} />
+        {pending && (
+          <Button
+            label="Änderung zurücknehmen"
+            variant="ghost"
+            onPress={async () => {
+              await storage.clearPendingSchool();
+              setPending(null);
+            }}
+          />
+        )}
       </Card>
 
       {onResetDemo && <Button label="Vorschau zurücksetzen" variant="ghost" onPress={onResetDemo} />}

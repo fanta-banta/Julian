@@ -1,19 +1,14 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
-import * as SecureStoreNative from 'expo-secure-store';
-import { Platform } from 'react-native';
-import type { AttemptState } from './logic/parentCode';
-import { normalizeSchool, SchoolBlock, SchoolSettings } from './logic/school';
+import { normalizeSchool, PendingSchool, SchoolBlock, SchoolSettings } from './logic/school';
 
 const KEYS = {
   setupDone: 'keinezeit:setupDone:v2',
-  attempts: 'keinezeit:attempts:v1',
   intro: 'keinezeit:intro:v2',
   lastSeen: 'keinezeit:lastSeen:v1',
   school: 'keinezeit:school:v1',
   schoolPlan: 'keinezeit:schoolPlan:v1',
+  pending: 'keinezeit:schoolPending:v1',
 };
-/** Eltern-Code liegt im sicheren Speicher (Keychain / Keystore) */
-const PASSWORD_KEY = 'keinezeit.parentPassword';
 
 export type SchoolPlanCache = {
   fetchedAt: number;
@@ -24,16 +19,6 @@ export type SchoolPlanCache = {
   error?: string;
   triedAt?: number;
 };
-
-// Im Browser (Vorschau) gibt es keinen sicheren Speicher; dort reicht der normale Speicher.
-const SecureStore =
-  Platform.OS === 'web'
-    ? {
-        getItemAsync: (k: string) => AsyncStorage.getItem(k),
-        setItemAsync: (k: string, v: string) => AsyncStorage.setItem(k, v),
-        deleteItemAsync: (k: string) => AsyncStorage.removeItem(k),
-      }
-    : SecureStoreNative;
 
 async function readJson<T>(key: string): Promise<T | null> {
   const raw = await AsyncStorage.getItem(key);
@@ -49,14 +34,17 @@ const writeJson = (key: string, value: unknown) => AsyncStorage.setItem(key, JSO
 export const storage = {
   loadSetupDone: async () => (await AsyncStorage.getItem(KEYS.setupDone)) === '1',
   saveSetupDone: () => AsyncStorage.setItem(KEYS.setupDone, '1'),
-  loadAttempts: () => readJson<AttemptState>(KEYS.attempts),
-  saveAttempts: (a: AttemptState) => writeJson(KEYS.attempts, a),
   loadIntroSeen: async () => (await AsyncStorage.getItem(KEYS.intro)) === '1',
   saveIntroSeen: () => AsyncStorage.setItem(KEYS.intro, '1'),
-  loadParentPassword: () => SecureStore.getItemAsync(PASSWORD_KEY),
-  saveParentPassword: (pw: string) => SecureStore.setItemAsync(PASSWORD_KEY, pw),
   loadSchool: async () => normalizeSchool(await readJson<SchoolSettings>(KEYS.school)),
   saveSchool: (s: SchoolSettings) => writeJson(KEYS.school, s),
+  /** Geänderte Einstellungen, die erst nach Ablauf der folgenden Woche gelten */
+  loadPendingSchool: async () => {
+    const p = await readJson<PendingSchool>(KEYS.pending);
+    return p ? { ...p, school: normalizeSchool(p.school) } : null;
+  },
+  savePendingSchool: (p: PendingSchool) => writeJson(KEYS.pending, p),
+  clearPendingSchool: () => AsyncStorage.removeItem(KEYS.pending),
   /** Zuletzt geladener Stundenplan (damit es auch ohne Internet weiter geht) */
   loadSchoolPlan: () => readJson<SchoolPlanCache>(KEYS.schoolPlan),
   saveSchoolPlan: (p: SchoolPlanCache) => writeJson(KEYS.schoolPlan, p),
@@ -66,6 +54,5 @@ export const storage = {
   /** Nur für den Vorschau-Modus */
   async clearAll() {
     await AsyncStorage.multiRemove(Object.values(KEYS));
-    await SecureStore.deleteItemAsync(PASSWORD_KEY);
   },
 };

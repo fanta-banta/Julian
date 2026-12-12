@@ -1,5 +1,4 @@
 import {
-  applyPause,
   fixedBlocks,
   lessonsToBlocks,
   normalizeIcalUrl,
@@ -42,8 +41,20 @@ export async function syncSchool(
   now: Date,
   { demo = false, force = false }: { demo?: boolean; force?: boolean } = {},
 ): Promise<SchoolStatus> {
-  const school = await storage.loadSchool();
+  let school = await storage.loadSchool();
   let cache = await storage.loadSchoolPlan();
+  // Eine Änderung, deren Montag gekommen ist, gilt ab jetzt
+  const pending = await storage.loadPendingSchool();
+  if (pending && now.getTime() >= pending.from) {
+    const urlChanged = pending.school.icalUrl !== school.icalUrl;
+    school = pending.school;
+    await storage.saveSchool(school);
+    await storage.clearPendingSchool();
+    if (urlChanged) {
+      cache = null;
+      force = true;
+    }
+  }
   if (!school.enabled) {
     await adapter.setSchoolBlocks([]);
     return { school, blocks: [], cache };
@@ -73,7 +84,7 @@ export async function syncSchool(
     }
     all = cache?.blocks ?? [];
   }
-  const blocks = applyPause(upcomingBlocks(all, now), school.pausedUntil);
+  const blocks = upcomingBlocks(all, now);
   await adapter.setSchoolBlocks(blocks);
   return { school, blocks, cache };
 }

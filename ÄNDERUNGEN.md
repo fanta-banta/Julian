@@ -2,6 +2,30 @@
 
 Hier steht jede Änderung, damit du nachvollziehen kannst, was gemacht wurde. Die neuesten stehen oben.
 
+## 12.12.2026, Eltern-Bereich entfernt
+
+Auf deinen Wunsch („entferne den eltern bereich, der macht keinen sinn“) gibt es keinen Eltern-Bereich und keinen
+Eltern-Code mehr.
+
+**Entfernt**
+- Eltern-Bereich, Eltern-Code (Zahlenfeld, Fehlversuch-Sperre) und der Einrichtungsschritt dafür
+- „Für heute aussetzen“
+
+**Damit der Schul-Modus trotzdem nicht einfach abgeschaltet werden kann**
+- Zeiten ändern oder den Schul-Modus beenden geht jederzeit über „Einstellungen > Zeiten ändern“, **gilt aber erst
+  nach Ablauf der folgenden Woche** (am Montag danach, mindestens 7 Tage). Bis dahin bleibt alles, wie es ist.
+  Das ist dieselbe Regel wie früher bei der Sperrfrist.
+- Eine geplante Änderung steht auf der Übersicht („Der Schul-Modus ist ab Montag, 21.12. aus“) und lässt sich mit
+  „Änderung zurücknehmen“ wieder löschen.
+- Der WebUntis-Stundenplan selbst aktualisiert sich weiter sofort (Ausfälle, Vertretungen). Nur ein neuer Link oder
+  andere feste Zeiten warten auf den Stichtag.
+
+**Sonstiges**
+- Einrichtung hat jetzt 3 Schritte: Erlaubnis → „Wann ist Unterricht?“ → „Alles bereit“.
+- Intro-Folie 4 und Warnungstexte ohne Eltern.
+- Tests: 27 grün (u. a. „Ausschalten gilt erst nach der folgenden Woche und lässt sich zurücknehmen“,
+  Stichtag-Berechnung, Übernahme der Änderung am Stichtag).
+
 ## 12.12.2026, Umbau: Keine Zeit ist jetzt nur noch der Schul-Modus
 
 Auf deinen Wunsch („der schulmodus soll das einzige der app sein“) habe ich alles entfernt, was nicht zur

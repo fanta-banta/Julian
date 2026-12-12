@@ -52,8 +52,7 @@ export default function App() {
     setRoute(setupDone ? 'dashboard' : 'onboarding');
   };
 
-  const finishOnboarding = async (parentCode: string) => {
-    await storage.saveParentPassword(parentCode);
+  const finishOnboarding = async () => {
     await storage.saveSetupDone();
     setSetupDone(true);
     setRoute('dashboard');

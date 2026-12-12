@@ -6,6 +6,8 @@ import {
   isValidIcalUrl,
   lessonsToBlocks,
   nextBlock,
+  nextMonday,
+  changeStart,
   normalizeIcalUrl,
   parseIcs,
   sampleIcs,
@@ -109,5 +111,17 @@ describe('Schul-Modus', () => {
     // Mo + Mi haben Nachmittagsunterricht nach langer Mittagspause -> 2 Blöcke
     expect(blocks.filter((b) => new Date(b.start).getDate() === 14)).toHaveLength(2);
     expect(blocks.filter((b) => new Date(b.start).getDate() === 15)).toHaveLength(1);
+  });
+
+  test('nächster Montag', () => {
+    expect(nextMonday(new Date(2026, 11, 12, 15, 0))).toBe(local(2026, 12, 14, 0, 0)); // Samstag
+    expect(nextMonday(new Date(2026, 11, 14, 8, 0))).toBe(local(2026, 12, 21, 0, 0)); // Montag -> eine Woche
+    expect(nextMonday(new Date(2026, 11, 13, 23, 0))).toBe(local(2026, 12, 14, 0, 0)); // Sonntag
+  });
+
+  test('Änderungen erst nach Ablauf der folgenden Woche', () => {
+    expect(changeStart(new Date(2026, 11, 12, 15, 0))).toBe(local(2026, 12, 21, 0, 0)); // Samstag
+    expect(changeStart(new Date(2026, 11, 13, 23, 0))).toBe(local(2026, 12, 21, 0, 0)); // Sonntagabend
+    expect(changeStart(new Date(2026, 11, 14, 8, 0))).toBe(local(2026, 12, 28, 0, 0)); // Montag
   });
 });

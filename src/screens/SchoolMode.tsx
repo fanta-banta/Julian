@@ -3,8 +3,9 @@ import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { Dialog } from '../dialog';
 import {
   DEFAULT_SCHOOL,
-  endOfDay,
   formatClock,
+  formatDateDe,
+  changeStart,
   formatWhen,
   isValidIcalUrl,
   minutesToClock,
@@ -13,7 +14,7 @@ import {
 } from '../logic/school';
 import type { Runtime } from '../platform/runtime';
 import { SchoolPlanCache, storage } from '../storage';
-import { Button, Card, CheckDot, Chips, colors, Field, fonts, Screen, styles } from '../ui';
+import { Button, Card, CheckDot, Chips, colors, Field, fonts, Screen, styles, WarningBox } from '../ui';
 import { DEMO_ICAL_URL, syncSchool } from './schoolSync';
 
 const START_OPTIONS = [7 * 60 + 30, 7 * 60 + 45, 7 * 60 + 55, 8 * 60, 8 * 60 + 15];
@@ -22,21 +23,22 @@ const DAY_NAMES = ['Mo', 'Di', 'Mi', 'Do', 'Fr', 'Sa'];
 
 /**
  * Unterrichtszeiten festlegen. Zwei Einsatzorte:
- * - "setup": Schritt der Einrichtung (Schul-Modus ist dann immer an)
- * - "parent": Eltern-Bereich (nur mit Code): ändern, ein- und ausschalten, heute aussetzen
+ * - "setup": Schritt der Einrichtung. Gilt sofort, der Schul-Modus ist immer an.
+ * - "change": später ändern. Die Änderung gilt erst nach Ablauf der folgenden Woche, damit niemand den
+ *   Schul-Modus spontan lockern kann. Bis dahin bleibt alles, wie es ist.
  * Während des Unterrichts sind alle Apps gesperrt. Telefon und Notruf bleiben immer frei.
  */
 export function SchoolMode({
   runtime,
   onClose,
-  variant = 'parent',
+  variant = 'change',
   step,
   totalSteps,
   onBack,
 }: {
   runtime: Runtime;
   onClose: () => void;
-  variant?: 'setup' | 'parent';
+  variant?: 'setup' | 'change';
   step?: number;
   totalSteps?: number;
   onBack?: () => void;
@@ -49,27 +51,37 @@ export function SchoolMode({
   const [cache, setCache] = useState<SchoolPlanCache | null>(null);
   const [busy, setBusy] = useState(false);
   const now = new Date();
+  const from = changeStart(now);
 
   useEffect(() => {
     (async () => {
       const loaded = await storage.loadSchool();
-      // Bei der Einrichtung ist der Schul-Modus immer an
-      const s = setup && !loaded.enabled ? { ...loaded, enabled: true } : loaded;
-      if (s !== loaded) await storage.saveSchool(s);
-      setSchool(s);
-      setUrl(s.icalUrl);
-      const r = await syncSchool(adapter, new Date(), { demo: runtime.demo });
-      setBlocks(r.blocks);
-      setCache(r.cache);
+      if (setup) {
+        // Bei der Einrichtung ist der Schul-Modus immer an und gilt sofort
+        const s = loaded.enabled ? loaded : { ...loaded, enabled: true };
+        if (s !== loaded) await storage.saveSchool(s);
+        setSchool(s);
+        setUrl(s.icalUrl);
+        const r = await syncSchool(adapter, new Date(), { demo: runtime.demo });
+        setBlocks(r.blocks);
+        setCache(r.cache);
+      } else {
+        // Später: mit der schon geplanten Änderung weitermachen, sonst mit dem jetzigen Stand
+        const pending = await storage.loadPendingSchool();
+        const s = pending?.school ?? loaded;
+        setSchool(s);
+        setUrl(s.icalUrl);
+      }
     })();
   }, [adapter, runtime.demo, setup]);
 
-  /** Speichern und sofort ans Handy geben */
+  /** Einrichtung: speichern und sofort ans Handy geben. Später: nur im Entwurf ändern. */
   const apply = async (next: SchoolSettings, force = false) => {
+    setSchool(next);
+    if (!setup) return null;
     setBusy(true);
     try {
       await storage.saveSchool(next);
-      setSchool(next);
       const r = await syncSchool(adapter, new Date(), { demo: runtime.demo, force });
       setBlocks(r.blocks);
       setCache(r.cache);
@@ -82,7 +94,32 @@ export function SchoolMode({
     }
   };
 
+  /** Änderung für ab Montag vormerken */
+  const saveChange = async () => {
+    const next = { ...school, icalUrl: url.trim() };
+    if (next.enabled && next.source === 'webuntis' && !isValidIcalUrl(next.icalUrl)) {
+      Dialog.alert('Link prüfen', 'Das sieht nicht wie ein Kalender-Link aus. Er beginnt mit https:// oder webcal://.');
+      return;
+    }
+    if (next.enabled && next.source === 'fixed' && next.fixedDays.length === 0) {
+      Dialog.alert('Schultage fehlen', 'Bitte wähle mindestens einen Schultag.');
+      return;
+    }
+    setBusy(true);
+    try {
+      await storage.savePendingSchool({ school: next, from });
+      Dialog.alert(
+        'Änderung gespeichert',
+        `Sie gilt ab ${formatDateDe(from)} Bis dahin bleibt alles, wie es ist.`,
+      );
+      onClose();
+    } finally {
+      setBusy(false);
+    }
+  };
+
   const loadPlan = async () => {
+    if (!setup) return;
     if (!isValidIcalUrl(url)) {
       Dialog.alert('Link prüfen', 'Das sieht nicht wie ein Kalender-Link aus. Er beginnt mit https:// oder webcal://.');
       return;
@@ -96,19 +133,15 @@ export function SchoolMode({
     apply({ ...school, fixedDays: days });
   };
 
-  const active = blocks.find((b) => b.start <= now.getTime() && now.getTime() < b.end);
-  const paused = !!school.pausedUntil && school.pausedUntil > now.getTime();
-
   return (
     <Screen
-      eyebrow={setup ? undefined : 'Eltern-Bereich'}
       step={step}
       totalSteps={totalSteps}
-      title={setup ? 'Wann ist Unterricht?' : 'Schul-Modus'}
+      title={setup ? 'Wann ist Unterricht?' : 'Zeiten ändern'}
       subtitle={
         setup
           ? 'Während dieser Zeiten sind alle Apps gesperrt. Telefon und Notruf gehen immer. Freistunden und ausgefallene Stunden sind frei.'
-          : 'Während des Unterrichts sind alle Apps gesperrt. Telefon und Notruf gehen immer. Freistunden und ausgefallene Stunden sind frei.'
+          : `Änderungen gelten erst ab ${formatDateDe(from)} Bis dahin bleibt alles, wie es ist. So kann niemand den Schul-Modus spontan ausschalten.`
       }
       footer={
         setup ? (
@@ -117,50 +150,31 @@ export function SchoolMode({
             {onBack && <Button label="Zurück" variant="ghost" onPress={onBack} />}
           </>
         ) : (
-          <Button label="Fertig" onPress={onClose} />
+          <>
+            <Button label={`Ab ${formatDateDe(from)} übernehmen`} onPress={saveChange} loading={busy} />
+            <Button label="Abbrechen" variant="ghost" onPress={onClose} />
+          </>
         )
       }
     >
       {!setup && (
-      <Card>
-        <Pressable
-          style={local.toggle}
-          accessibilityRole="switch"
-          accessibilityLabel="Schul-Modus einschalten"
-          accessibilityState={{ checked: school.enabled, disabled: busy }}
-          disabled={busy}
-          onPress={() => apply({ ...school, enabled: !school.enabled })}
-        >
-          <CheckDot on={school.enabled} />
-          <Text style={[styles.text, local.toggleText]}>Schul-Modus einschalten</Text>
-        </Pressable>
-        {school.enabled && (
-          <Text style={[styles.muted, local.note]}>
-            {active
-              ? `Gerade ist Unterricht bis ${formatClock(active.end)}. Alle Apps sind gesperrt.`
-              : blocks.length
-                ? `Nächster Unterricht: ${formatWhen(blocks[0].start, now)} bis ${formatClock(blocks[0].end)}.`
-                : 'Noch keine Unterrichtszeiten. Lade den Stundenplan oder lege feste Zeiten fest.'}
-          </Text>
-        )}
-      </Card>
-      )}
-
-      {!setup && school.enabled && (
         <Card>
-          <Text style={local.cardTitle}>Heute aussetzen</Text>
-          <Text style={[styles.muted, local.note]}>
-            {paused
-              ? 'Der Schul-Modus ist für heute ausgesetzt. Ab morgen gilt er wieder.'
-              : 'Zum Beispiel bei Krankheit oder einem Ausflug: Der Schul-Modus gilt heute nicht, ab morgen wieder.'}
-          </Text>
-          <Button
-            label={paused ? 'Heute doch wieder sperren' : 'Für heute aussetzen'}
-            variant="secondary"
-            loading={busy}
-            onPress={() => apply({ ...school, pausedUntil: paused ? null : endOfDay(new Date()) })}
-          />
+          <Pressable
+            style={local.toggle}
+            accessibilityRole="switch"
+            accessibilityLabel="Schul-Modus an"
+            accessibilityState={{ checked: school.enabled }}
+            onPress={() => apply({ ...school, enabled: !school.enabled })}
+          >
+            <CheckDot on={school.enabled} />
+            <Text style={[styles.text, local.toggleText]}>Schul-Modus an</Text>
+          </Pressable>
         </Card>
+      )}
+      {!setup && !school.enabled && (
+        <WarningBox title="Schul-Modus beenden">
+          Ab {formatDateDe(from)} sind im Unterricht keine Apps mehr gesperrt.
+        </WarningBox>
       )}
 
       {school.enabled && (
@@ -195,15 +209,15 @@ export function SchoolMode({
               {runtime.demo && !url && (
                 <Button label="Vorschau: Beispiel-Stundenplan" variant="ghost" onPress={() => setUrl(DEMO_ICAL_URL)} />
               )}
-              <Button label="Stundenplan laden" onPress={loadPlan} loading={busy} disabled={!url.trim()} />
-              {cache && cache.fetchedAt > 0 && (
+              {setup && <Button label="Stundenplan laden" onPress={loadPlan} loading={busy} disabled={!url.trim()} />}
+              {setup && cache && cache.fetchedAt > 0 && (
                 <Text style={[styles.muted, local.note]}>
                   Zuletzt geladen {formatWhen(cache.fetchedAt, now)}: {cache.lessons} Stunden
                   {cache.cancelled ? `, davon ${cache.cancelled} ausgefallen` : ''}. Wird alle 2 Stunden neu geladen,
                   wenn Keine Zeit geöffnet ist.
                 </Text>
               )}
-              {cache?.error && <Text style={local.error}>{cache.error}</Text>}
+              {setup && cache?.error && <Text style={local.error}>{cache.error}</Text>}
             </Card>
           ) : (
             <Card>
@@ -232,7 +246,7 @@ export function SchoolMode({
             </Card>
           )}
 
-          {blocks.length > 0 && (
+          {setup && blocks.length > 0 && (
             <Card>
               <Text style={local.cardTitle}>Nächste Sperrzeiten</Text>
               {blocks.slice(0, 6).map((b, i) => (

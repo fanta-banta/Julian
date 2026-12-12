@@ -68,7 +68,7 @@ const SLIDES = [
   {
     art: ArtPhone,
     title: 'Telefon geht immer.',
-    text: 'Anrufe und der Notruf funktionieren auch im Unterricht. Ändern können den Schul-Modus nur deine Eltern.',
+    text: 'Anrufe und der Notruf funktionieren auch im Unterricht. Änderungen gelten erst nach Ablauf der folgenden Woche.',
   },
 ]
 

@@ -69,4 +69,20 @@ describe('Stundenplan abgleichen', () => {
     const r = await syncSchool(adapter, new Date(2026, 11, 12, 9, 0));
     expect(r.blocks.length).toBe(10);
   });
+
+  test('geplante Änderung gilt erst ab Montag', async () => {
+    await storage.saveSchool({ ...DEFAULT_SCHOOL, enabled: true, source: 'fixed' });
+    const from = new Date(2026, 11, 14).getTime();
+    await storage.savePendingSchool({ school: { ...DEFAULT_SCHOOL, enabled: false }, from });
+    const { adapter, setSchoolBlocks } = makeAdapter();
+    // Samstag: noch der alte Stand
+    let r = await syncSchool(adapter, new Date(2026, 11, 12, 9, 0));
+    expect(r.school.enabled).toBe(true);
+    expect(r.blocks.length).toBeGreaterThan(0);
+    // Montag: Änderung gilt
+    r = await syncSchool(adapter, new Date(2026, 11, 14, 0, 1));
+    expect(r.school.enabled).toBe(false);
+    expect(setSchoolBlocks).toHaveBeenLastCalledWith([]);
+    expect(await storage.loadPendingSchool()).toBeNull();
+  });
 });

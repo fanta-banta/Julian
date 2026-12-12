@@ -1,29 +1,23 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import { AppState, StyleSheet, Text, View } from 'react-native';
 import { Dialog } from '../dialog';
-import { CODE_LENGTH, CODE_LENGTH_OPTIONS, isValidCode } from '../logic/parentCode';
 import { formatClock, formatWhen } from '../logic/school';
-import { DEMO_CODE } from '../platform/demo';
 import type { Runtime } from '../platform/runtime';
 import type { PermissionStep } from '../platform/types';
-import { PinPad } from '../pin';
 import { storage } from '../storage';
 import { Button, Card, CheckDot, Chips, colors, fonts, Screen, styles } from '../ui';
 import { SchoolMode } from './SchoolMode';
 import { syncSchool } from './schoolSync';
 
-type Step = 'permissions' | 'parent' | 'school' | 'confirm';
-const ORDER: Step[] = ['permissions', 'parent', 'school', 'confirm'];
+type Step = 'permissions' | 'school' | 'confirm';
+const ORDER: Step[] = ['permissions', 'school', 'confirm'];
 
 /**
- * Einrichtung in vier Schritten: Erlaubnis, Eltern-Code, Unterrichtszeiten, Start.
- * Der Eltern-Code schützt den Schul-Modus: ohne ihn lässt er sich nicht ändern oder ausschalten.
+ * Einrichtung in drei Schritten: Erlaubnis, Unterrichtszeiten, Start.
+ * Später lassen sich die Zeiten nur mit Verzögerung ändern (nach Ablauf der folgenden Woche).
  */
-export function Onboarding({ runtime, onDone }: { runtime: Runtime; onDone: (parentCode: string) => Promise<void> | void }) {
+export function Onboarding({ runtime, onDone }: { runtime: Runtime; onDone: () => Promise<void> | void }) {
   const [step, setStep] = useState<Step>('permissions');
-  const demo = runtime.demo;
-  // In der Vorschau ist der Code vorausgefüllt, damit man ohne Eingaben durchklicken kann.
-  const [code, setCode] = useState(demo ? DEMO_CODE : '');
 
   const index = ORDER.indexOf(step);
   const next = () => setStep(ORDER[Math.min(index + 1, ORDER.length - 1)]);
@@ -34,32 +28,11 @@ export function Onboarding({ runtime, onDone }: { runtime: Runtime; onDone: (par
     case 'permissions':
       return <PermissionsStep {...common} runtime={runtime} onNext={next} />;
 
-    case 'parent':
-      return (
-        <Screen
-          {...common}
-          title="Ein Elternteil legt den Code fest"
-          subtitle={
-            demo
-              ? `Vorschau: schon festgelegt (Code ${DEMO_CODE}). In der echten App tippt ein Elternteil hier einen eigenen Code ein.`
-              : 'Bitte gib das Handy jetzt einem Elternteil. Mit diesem Code lässt sich der Schul-Modus später ändern oder aussetzen.'
-          }
-          footer={
-            <>
-              <Button label="Weiter" onPress={next} disabled={!isValidCode(code)} />
-              <Button label="Zurück" variant="ghost" onPress={back} />
-            </>
-          }
-        >
-          <SetCode value={code} onChange={setCode} />
-        </Screen>
-      );
-
     case 'school':
       return <SchoolMode runtime={runtime} variant="setup" {...common} onClose={next} onBack={back} />;
 
     case 'confirm':
-      return <ConfirmStep {...common} runtime={runtime} onBack={back} onStart={() => onDone(code)} />;
+      return <ConfirmStep {...common} runtime={runtime} onBack={back} onStart={() => onDone()} />;
   }
 }
 
@@ -119,7 +92,7 @@ function ConfirmStep({
           ['Unterrichtszeiten', summary?.source ?? '…'],
           ['Nächster Unterricht', summary?.next ?? '…'],
           ['Immer frei', 'Telefon und Notruf'],
-          ['Ändern oder aussetzen', 'nur mit dem Eltern-Code'],
+          ['Später ändern', 'gilt erst nach Ablauf der folgenden Woche'],
         ].map(([k, v], i) => (
           <View key={k} style={[local.row, i > 0 && local.rowLine]}>
             <Text style={styles.muted}>{k}</Text>
@@ -189,93 +162,6 @@ function PermissionsStep({
         </Card>
       ))}
     </Screen>
-  );
-}
-
-function SetCode({ value, onChange }: { value: string; onChange: (c: string) => void }) {
-  const [stage, setStage] = useState<'enter' | 'repeat' | 'done'>(isValidCode(value) ? 'done' : 'enter');
-  const [first, setFirst] = useState('');
-  const [entry, setEntry] = useState('');
-  const [error, setError] = useState<string | null>(null);
-  const [length, setLength] = useState(isValidCode(value) ? value.length : CODE_LENGTH);
-
-  const type = (v: string) => {
-    setError(null);
-    setEntry(v);
-    if (v.length < length) return;
-    if (stage === 'enter') {
-      if (!isValidCode(v, length)) {
-        setError('Bitte nicht überall dieselbe Ziffer verwenden.');
-        setEntry('');
-        return;
-      }
-      setFirst(v);
-      setEntry('');
-      setStage('repeat');
-    } else if (v === first) {
-      onChange(v);
-      setEntry('');
-      setStage('done');
-    } else {
-      setError('Die Codes stimmen nicht überein. Bitte noch einmal.');
-      setFirst('');
-      setEntry('');
-      setStage('enter');
-    }
-  };
-
-  if (stage === 'done') {
-    return (
-      <Card>
-        <Text style={local.choiceTitle}>Code ist festgelegt</Text>
-        <Text style={[styles.muted, local.choiceText]}>
-          Nur wer diesen Code kennt, kann den Schul-Modus ändern, aussetzen oder ausschalten.
-        </Text>
-        <Button
-          label="Anderen Code festlegen"
-          variant="ghost"
-          onPress={() => {
-            onChange('');
-            setStage('enter');
-          }}
-        />
-      </Card>
-    );
-  }
-
-  return (
-    <View>
-      {stage === 'enter' && (
-        <>
-          <Text style={local.pickTitle}>Wie viele Ziffern soll der Code haben?</Text>
-          <Chips
-            options={CODE_LENGTH_OPTIONS}
-            value={length}
-            onChange={(n) => {
-              setLength(n);
-              setEntry('');
-              setError(null);
-            }}
-            format={(n) => `${n} Ziffern`}
-          />
-        </>
-      )}
-      <Text style={local.codeLabel}>{stage === 'enter' ? `${length}-stelligen Code eingeben` : 'Code wiederholen'}</Text>
-      <Text style={[local.codeError, !error && { opacity: 0 }]}>{error ?? ' '}</Text>
-      <PinPad value={entry} onChange={type} length={length} />
-      {stage === 'repeat' && (
-        <Button
-          label="Neu beginnen"
-          variant="ghost"
-          onPress={() => {
-            setFirst('');
-            setEntry('');
-            setError(null);
-            setStage('enter');
-          }}
-        />
-      )}
-    </View>
   );
 }
 

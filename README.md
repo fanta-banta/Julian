@@ -7,14 +7,14 @@ Der Stand vor dem Umbau (Tageslimits, Tickets, Zeit-Konto, E-Mail-Freigabe usw.)
 `vor-schulmodus-umbau`.
 
 ## Funktionen
-- Einrichtung in 4 Schritten: Erlaubnis, Eltern-Code, Unterrichtszeiten, Start
+- Einrichtung in 3 Schritten: Erlaubnis, Unterrichtszeiten, Start
 - Unterrichtszeiten aus dem **WebUntis-Stundenplan** (privater iCal-Link aus dem WebUntis-Profil) oder als
   **feste Schulzeiten** (Schultage, Beginn, Ende)
 - Ausgefallene Stunden und Freistunden (Lücken ab 45 Min.) sind frei, kurze Pausen bleiben gesperrt
 - Stundenplan wird alle 2 Stunden neu geladen, wenn die App offen ist; ohne Internet gilt der letzte Stand
-- Übersicht: „Unterricht.“ / „Frei.“ / „Ausgesetzt.“, die nächsten Sperrzeiten
-- Eltern-Bereich (nur mit Eltern-Code, 4–8 Ziffern, nach 5 Fehlversuchen 15 Min. Pause): Zeiten ändern,
-  Schul-Modus für heute aussetzen (Krankheit, Ausflug) oder ausschalten
+- Übersicht: „Unterricht.“ / „Frei.“ / „Aus.“, die nächsten Sperrzeiten
+- Zeiten ändern oder Schul-Modus beenden: jederzeit möglich, gilt aber erst nach Ablauf der folgenden Woche
+  (kein Eltern-Bereich, kein Code); geplante Änderungen lassen sich zurücknehmen
 - Schutz gegen Tricks: verstellte Uhrzeit/Zeitzone sperrt alle Apps (Android), zurückgestellte Uhr wird erkannt
   (alle Geräte), „Schutz vor dem Löschen“ per Geräteadministrator (Android)
 - Vorschau-Modus im Browser mit Beispiel-Stundenplan (sperrt nichts)
