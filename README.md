@@ -17,6 +17,8 @@ Expo-App (SDK 58, React Native, TypeScript), die die Bildschirmzeit junger Mensc
 - Hinweis vor dem Bestätigen: Änderungen erst nach Ablauf der folgenden Woche (danach nur mit dem Bildschirmcode der Eltern)
 - Bildschirmcode: 4–8 Ziffern (wählbar), legt ein Elternteil bei der Einrichtung fest (nach 5 Fehlversuchen 15 Min. Pause)
 - Notfall per E-Mail: Kind bittet um mehr Zeit, Eltern entscheiden von überall über einen Link (Server: Supabase, Versand: GMX). Einrichtung: siehe EINRICHTUNG-EMAIL.md
+- Schutz gegen Tricks: verstellte Uhrzeit/Zeitzone sperrt die begrenzten Apps (Android), zurückgestellte Uhr
+  bringt keine neuen Tickets (alle Geräte), „Schutz vor dem Löschen“ per Geräteadministrator (Android)
 - Notfall vor Ort: Elternteil wählt die Minuten und gibt am Handy des Kindes den Bildschirmcode ein
 - Tickets löst das Kind ohne Code selbst ein (für die Zeit, in der gerade kein Elternteil da ist)
 - Vorschau-Modus in Expo Go / im Browser (sperrt nichts)
@@ -39,13 +41,14 @@ iPhone keine Zeit pro App, keine eigene Zeit für einzelne Apps und keinen Über
 ### Android
 Eigenes Modul `modules/screen-time-android`: Nutzungszugriff (zählt die Minuten), ein Hintergrunddienst prüft alle
 2 Sekunden die geöffnete App und zeigt den Sperrbildschirm, sobald die Zeit aufgebraucht ist. Beim ersten Start
-erlaubt man „Nutzungszugriff“ und „Über anderen Apps einblenden“. Keine Freigabe von Google nötig, um die APK
+erlaubt man „Nutzungszugriff“, „Über anderen Apps einblenden“ und „Schutz vor dem Löschen“ (Geräteadministrator,
+damit die App nicht einfach deinstalliert werden kann). Keine Freigabe von Google nötig, um die APK
 zu installieren und zu testen. Für den Play Store muss die Nutzung dieser Berechtigungen begründet werden.
 
 ## Befehle
 ```bash
 npm install
-npm test                 # 62 automatische Tests (App)
+npm test                 # 66 automatische Tests (App)
 npx deno test supabase/functions/keinezeit/handler.test.ts   # 5 Tests (Server)
 npm run typecheck        # Typprüfung
 npx expo start           # Vorschau in Expo Go

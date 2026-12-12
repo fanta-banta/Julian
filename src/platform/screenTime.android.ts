@@ -1,6 +1,6 @@
 import ScreenTimeAndroid from '../../modules/screen-time-android';
 import { limitedPackages, periodKey, startOfWeek } from '../logic/rules';
-import type { AppLimit, EnforcementPlan, ScreenTimeAdapter } from './types';
+import type { AppLimit, EnforcementPlan, ScreenTimeAdapter, TamperWarning } from './types';
 
 const native = ScreenTimeAndroid;
 
@@ -35,13 +35,39 @@ export const screenTime: ScreenTimeAdapter = {
         description: 'Damit der Sperrbildschirm erscheinen kann, wenn deine Zeit abgelaufen ist.',
         granted: native.hasOverlayPermission(),
       },
+      {
+        key: 'admin',
+        title: 'Schutz vor dem Löschen',
+        description:
+          'Damit Keine Zeit nicht einfach gelöscht werden kann. Tippe auf „Erlauben“ und dann auf „Aktivieren“.',
+        granted: native.isProtectionActive?.() ?? true,
+      },
     ];
+  },
+
+  async getTamperWarnings() {
+    if (!native) return [];
+    const out: TamperWarning[] = [];
+    if (native.isClockTampered?.()) {
+      out.push({
+        kind: 'clock',
+        text: 'Die Uhrzeit oder Zeitzone wurde von Hand verstellt. Bis die automatische Uhrzeit wieder an ist, bleiben die begrenzten Apps gesperrt.',
+      });
+    }
+    if (native.wasProtectionRemoved?.() && !native.isProtectionActive?.()) {
+      out.push({
+        kind: 'protection',
+        text: 'Der Schutz vor dem Löschen wurde ausgeschaltet. Bitte gemeinsam mit einem Elternteil wieder einschalten.',
+      });
+    }
+    return out;
   },
 
   async requestPermission(key) {
     if (!native) return;
     if (key === 'usage') native.openUsageAccessSettings();
     if (key === 'overlay') native.openOverlaySettings();
+    if (key === 'admin') native.openProtectionSettings();
   },
 
   // Auf Android entscheidet der Dienst selbst anhand der Nutzung, daher reicht überall ein Abgleich.

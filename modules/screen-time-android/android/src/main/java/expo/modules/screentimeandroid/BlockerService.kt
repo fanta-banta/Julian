@@ -69,6 +69,20 @@ class BlockerService : Service() {
     var block = false
     var reason = "total"
 
+    // 0. Uhrzeit oder Zeitzone verstellt: alle begrenzten Apps bleiben zu, bis sie wieder stimmt
+    if (ClockGuard.isTampered(this)) {
+      updateNotification("Uhrzeit verstellt – begrenzte Apps sind gesperrt")
+      dayTracker.update(RulesStore.startOfPeriodMillis("day"), now)
+      val fg = dayTracker.foregroundPackage()
+      if (fg != null && ((rules != null && fg in rules.packages) || fg in appLimits)) {
+        if (now - lastBlockLaunch >= BLOCK_DEBOUNCE_MS) {
+          lastBlockLaunch = now
+          showBlockScreen(BlockActivity.REASON_CLOCK)
+        }
+      }
+      return
+    }
+
     // 1. Gesamtlimit der begrenzten Apps (inkl. Tickets, Eltern-Zeit, Übertrag)
     if (rules != null) {
       tracker.update(rules.periodStartMillis(), now)

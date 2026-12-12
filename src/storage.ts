@@ -15,6 +15,7 @@ const KEYS = {
   applied: 'keinezeit:applied:v1',
   parentOptions: 'keinezeit:parentOptions:v1',
   periodLog: 'keinezeit:periodLog:v1',
+  lastSeen: 'keinezeit:lastSeen:v1',
 };
 /** Eltern-Passwort liegt im sicheren Speicher (Keychain / Keystore) */
 const PASSWORD_KEY = 'keinezeit.parentPassword';
@@ -71,6 +72,9 @@ export const storage = {
   saveParentOptions: (o: ParentOptions) => writeJson(KEYS.parentOptions, o),
   loadPeriodLog: () => readJson<PeriodLog>(KEYS.periodLog),
   savePeriodLog: (l: PeriodLog) => writeJson(KEYS.periodLog, l),
+  /** Späteste Uhrzeit, die die App je gesehen hat (ms). Erkennt eine zurückgestellte Uhr. */
+  loadLastSeen: () => readJson<number>(KEYS.lastSeen),
+  saveLastSeen: (ms: number) => writeJson(KEYS.lastSeen, ms),
   /** Nur für den Vorschau-Modus */
   async clearAll() {
     await AsyncStorage.multiRemove(Object.values(KEYS));

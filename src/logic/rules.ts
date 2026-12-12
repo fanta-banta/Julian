@@ -191,6 +191,17 @@ export function emptyTicketState(now: Date): TicketState {
 const minutesAt = (state: TicketState, i: number) => state.minutes?.[i] ?? TICKET_MINUTES;
 
 /** Bringt den Ticket-Stand auf die aktuelle Woche (neue Woche = wieder alle Tickets). */
+/** Spielraum, bevor eine zurückgestellte Uhr als Trick gilt (Uhr-Korrekturen sind meist Sekunden) */
+export const CLOCK_TOLERANCE_MS = 5 * 60_000;
+
+/**
+ * true, wenn die Uhr hinter die späteste je gesehene Zeit zurückgestellt wurde.
+ * Sonst könnte man die Uhr vorstellen, neue Tickets holen und zurückstellen.
+ */
+export function clockWentBack(lastSeenMs: number | null | undefined, now: Date): boolean {
+  return lastSeenMs != null && now.getTime() < lastSeenMs - CLOCK_TOLERANCE_MS;
+}
+
 export function normalizeTickets(state: TicketState | null | undefined, now: Date): TicketState {
   if (!state || state.weekKey !== weekKey(now)) {
     return emptyTicketState(now);

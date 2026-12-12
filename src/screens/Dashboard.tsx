@@ -17,7 +17,7 @@ import {
   TicketState,
   ticketsLeft,
 } from '../logic/rules';
-import type { AppLimit } from '../platform/types';
+import type { AppLimit, TamperWarning } from '../platform/types';
 import { DEMO_CODE } from '../platform/demo';
 import type { AppUsage } from '../platform/types';
 import { CodeLock } from '../pin';
@@ -30,6 +30,7 @@ import { effectiveAppLimits } from '../logic/parentOptions';
 import { ParentOptions } from './ParentOptions';
 import { syncRemote } from './remoteSync';
 import { updatePeriod } from './rollover';
+import { clockWarnings, isClockSuspicious } from './clock';
 
 const REFRESH_MS = 30_000;
 
@@ -52,6 +53,7 @@ export function Dashboard({
   const [usedMinutes, setUsedMinutes] = useState<number | null>(null);
   const [limitReached, setLimitReached] = useState(false);
   const [missingPermission, setMissingPermission] = useState(false);
+  const [tamper, setTamper] = useState<TamperWarning[]>([]);
   const [redeeming, setRedeeming] = useState(false);
   const [view, setView] = useState<'main' | 'codeSettings' | 'codeParent' | 'parent'>('main');
   const [usage, setUsage] = useState<AppUsage[] | null>(null);
@@ -65,8 +67,8 @@ export function Dashboard({
     const current = new Date();
     setNow(current);
     try {
-      // Neuer Tag / neue Woche: evtl. gesparte Zeit gutschreiben
-      await updatePeriod(adapter, settings, current);
+      // Neuer Tag / neue Woche: evtl. gesparte Zeit gutschreiben (nicht bei verstellter Uhr)
+      if (!(await isClockSuspicious(adapter, current))) await updatePeriod(adapter, settings, current);
     } catch {
       // nächster Versuch beim nächsten Aktualisieren
     }
@@ -86,6 +88,7 @@ export function Dashboard({
       setUsedMinutes(used);
       setLimitReached(reached);
       setMissingPermission(perms.some((p) => !p.granted));
+      setTamper(await clockWarnings(adapter, current));
       setUsage(await loadUsage(adapter, plan, options.appLimits));
     } catch {
       // Anzeige bleibt beim letzten Stand
@@ -159,6 +162,13 @@ export function Dashboard({
     setRedeeming(true);
     try {
       const current = new Date();
+      if (await isClockSuspicious(adapter, current)) {
+        Dialog.alert(
+          'Uhrzeit stimmt nicht',
+          'Die Uhrzeit auf dem Handy wurde verstellt. Stelle unter Einstellungen die automatische Uhrzeit wieder ein, dann kannst du Tickets einlösen.',
+        );
+        return;
+      }
       const t = normalizeTickets(await storage.loadTickets(), current);
       const c = await storage.loadCredits();
       // Erneut prüfen, damit niemand ein Ticket verschwendet
@@ -252,6 +262,11 @@ export function Dashboard({
           Systemeinstellungen.
         </WarningBox>
       )}
+      {tamper.map((t) => (
+        <WarningBox key={t.kind} title={t.kind === 'clock' ? 'Uhrzeit verstellt' : 'Schutz ausgeschaltet'}>
+          {t.text}
+        </WarningBox>
+      ))}
 
       <View style={local.hero}>
         <Text style={local.heroLabel}>

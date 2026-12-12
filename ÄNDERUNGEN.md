@@ -2,6 +2,57 @@
 
 Hier steht jede Änderung, damit du nachvollziehen kannst, was gemacht wurde. Die neuesten stehen oben.
 
+## 12.12.2026, Kundentest: ehrliches Urteil, Fehler und Lücken geschlossen
+
+Ich habe die App wie ein Kunde komplett durchgespielt (Intro, alle 10 Einrichtungsschritte, Übersicht, Ticket,
+Notfall, Eltern-Bereich) und dabei versucht, sie als Kind auszutricksen.
+
+**Was gut ist**
+- Der Ablauf ist klar: ein Schritt pro Bildschirm, immer ein Hauptknopf, verständliche Sprache ohne Fachwörter.
+- Tickets ohne Code, Notfall per E-Mail und Eltern-Code am Handy decken die echten Alltagssituationen ab.
+- Die Sperrfrist (erst nach der Folgewoche ändern) verhindert spontanes Lockern.
+- Das neue Design wirkt ruhig und hochwertig, nicht mehr wie eine Vorlage.
+
+**Gefundene Lücken und was ich geändert habe**
+1. **Uhrzeit verstellen (Android).** Wer automatische Uhrzeit ausschaltet und das Datum auf morgen stellt, bekam
+   sofort neue Zeit. Jetzt vergleicht das Handy die Uhrzeit mit der Zeit seit dem Einschalten (die lässt sich nicht
+   verstellen). Wird die Uhr oder Zeitzone von Hand verstellt, bleiben alle begrenzten Apps gesperrt, bis die
+   automatische Uhrzeit wieder an ist. Das gilt auch nach einem Neustart. Sperrbildschirm und Benachrichtigung sagen,
+   was los ist. (Neu: ClockGuard.kt, BlockerService.kt, BlockActivity.kt)
+2. **Tickets durch Uhr-Tricks (alle Geräte).** Uhr eine Woche vor, Tickets „neu“, Uhr zurück: ging bisher. Die App
+   merkt sich jetzt die späteste Uhrzeit, die sie je gesehen hat. Ist die Uhr dahinter zurückgestellt, gibt es keine
+   Tickets und keine gesparte Zeit, bis die echte Zeit wieder aufgeholt hat. Auf der Übersicht steht ein Hinweis.
+   (Neu: src/screens/clock.ts, clockWentBack in rules.ts)
+3. **App einfach löschen (Android).** Neuer dritter Erlaubnis-Schritt „Schutz vor dem Löschen“: Keine Zeit wird
+   Geräteadministrator. Dann lässt sie sich nicht mehr mit einem Tipp deinstallieren, man muss den Schutz erst in den
+   Einstellungen ausschalten. Passiert das, merkt sich die App das und zeigt auf der Übersicht „Schutz ausgeschaltet“.
+   (Neu: ProtectionAdmin.kt, res/xml/keinezeit_device_admin.xml, Eintrag im AndroidManifest)
+4. **Zusammenfassung doppelt.** Bei „Alles bereit?“ standen Ausnahme-Apps auch unter „Begrenzte Apps“. Behoben.
+5. **Erlaubnis-Schritt hieß „Keine Zeit“.** Heißt jetzt „Erst die Erlaubnis“, damit klar ist, worum es geht.
+
+**Was ich bewusst NICHT geändert habe**
+- Eine zweite Code-Abfrage am Ende der Einrichtung: Wenn das Kind die App allein einrichtet, kennt es den Code ja
+  schon. Das bringt keine Sicherheit, nur einen Schritt mehr. Wichtig ist: **Ein Elternteil muss den Code selbst
+  eintippen**, das sollte im Store-Text und auf der Eltern-Seite stehen.
+
+**Ehrliche Grenzen, die eine App allein nicht lösen kann**
+- iPhone: keine Minuten pro App, kein Übertrag, keine Einzel-Limits (Apple gibt die Zahlen nicht heraus). Die Uhr
+  vorzustellen erkennt nur Android; zurückstellen erkennt die App überall. Für echten Schutz auf dem iPhone sollten
+  Eltern zusätzlich den Bildschirmzeit-Code von Apple setzen.
+- Android: Wer Nutzungszugriff oder „Über anderen Apps“ wieder entzieht, stoppt die Sperre. Die App warnt dann, kann
+  es aber nicht verhindern. „Stopp erzwingen“ in den Einstellungen beendet den Dienst bis zum nächsten Öffnen oder
+  Neustart. Videos im Bild-im-Bild können weiterlaufen.
+- Geräteadministrator: Google Play prüft solche Apps genauer. Vor der Veröffentlichung im Play Store muss geklärt
+  werden, ob das erlaubt ist (sonst den Schritt wieder herausnehmen; der Rest funktioniert ohne).
+- Wirklich wasserdicht wird es nur mit Google Family Link bzw. Apples Familienfreigabe zusammen.
+
+**Mein Urteil als Kunde:** Für Jugendliche, die selbst weniger am Handy sein wollen, ist die App jetzt gut und
+ehrlich. Gegen ein Kind, das sie mit aller Kraft austricksen will, hilft sie auf Android deutlich besser als vorher,
+ist aber ohne Family Link nicht unknackbar.
+
+- Tests: 66 grün (neu: Uhrzeit-Schutz, Schutz-Schritt, Warnungen). Kotlin kompiliert (außer dem Expo-Modul, das
+  nur im echten Build geprüft wird). Der Android-Teil ist neu und muss in einer neuen APK getestet werden.
+
 ## 12.12.2026, ruhiger Stil nach Vorbild apple.com (eigene Umsetzung)
 
 Farben bleiben Midnight Cherry, Powder White und Amber. Nichts wurde von Apple übernommen (keine Logos, keine

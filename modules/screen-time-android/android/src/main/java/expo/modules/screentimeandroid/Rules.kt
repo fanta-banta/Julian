@@ -35,6 +35,7 @@ object RulesStore {
   private const val KEY_APP_LIMITS = "appLimits"
   private const val KEY_APP_EXTRA = "appExtra"
   private const val KEY_APP_EXTRA_DAY = "appExtraDay"
+  private const val KEY_PROTECTION_REMOVED = "protectionRemoved"
 
   private fun prefs(context: Context) =
     context.applicationContext.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
@@ -111,6 +112,13 @@ object RulesStore {
   fun setEnabled(context: Context, enabled: Boolean) {
     prefs(context).edit().putBoolean(KEY_ENABLED, enabled).apply()
   }
+
+  /** Merkt sich, dass der Schutz vor dem Löschen (Geräteadministrator) ausgeschaltet wurde */
+  fun setProtectionRemoved(context: Context, removed: Boolean) {
+    prefs(context).edit().putBoolean(KEY_PROTECTION_REMOVED, removed).apply()
+  }
+
+  fun isProtectionRemoved(context: Context): Boolean = prefs(context).getBoolean(KEY_PROTECTION_REMOVED, false)
 
   fun isEnabled(context: Context): Boolean = prefs(context).getBoolean(KEY_ENABLED, false)
 

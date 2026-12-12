@@ -12,6 +12,13 @@ type ScreenTimeAndroidNative = {
   hasOverlayPermission(): boolean;
   openUsageAccessSettings(): void;
   openOverlaySettings(): void;
+  /** Schutz vor dem Löschen (Geräteadministrator) aktiv? */
+  isProtectionActive(): boolean;
+  /** true, wenn der Schutz einmal aktiv war und ausgeschaltet wurde */
+  wasProtectionRemoved(): boolean;
+  openProtectionSettings(): void;
+  /** Uhrzeit/Zeitzone von Hand verstellt? */
+  isClockTampered(): boolean;
   getInstalledApps(): Promise<InstalledApp[]>;
   /** Genutzte Minuten im Zeitraum; -1, wenn der Nutzungszugriff fehlt */
   getUsedMinutes(packages: string[], period: 'day' | 'week'): Promise<number>;

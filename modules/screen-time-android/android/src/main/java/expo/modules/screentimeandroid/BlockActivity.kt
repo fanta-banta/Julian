@@ -35,7 +35,9 @@ class BlockActivity : Activity() {
     })
     root.addView(TextView(this).apply {
       // Eigene Zeit einer einzelnen App: Tickets helfen hier nicht, erst morgen gibt es neue Zeit.
-      text = if (intent?.getStringExtra(EXTRA_REASON) == REASON_APP_LIMIT)
+      text = if (intent?.getStringExtra(EXTRA_REASON) == REASON_CLOCK)
+        "Die Uhrzeit oder Zeitzone wurde verstellt.\nStelle unter Einstellungen > Datum & Uhrzeit die automatische Uhrzeit wieder ein, dann geht es weiter."
+      else if (intent?.getStringExtra(EXTRA_REASON) == REASON_APP_LIMIT)
         "Die eigene Zeit für diese App ist für heute aufgebraucht.\nMorgen geht es weiter. Deine anderen Apps kannst du weiter nutzen. Ein Elternteil kann die Zeit in Keine Zeit mit dem Code verlängern."
       else
         "Deine Zeit für diese App ist aufgebraucht.\nNutz deine Zeit für etwas anderes – oder öffne Keine Zeit für ein Ticket oder den Notfallknopf."
@@ -105,5 +107,6 @@ class BlockActivity : Activity() {
   companion object {
     const val EXTRA_REASON = "keinezeit.reason"
     const val REASON_APP_LIMIT = "appLimit"
+    const val REASON_CLOCK = "clock"
   }
 }

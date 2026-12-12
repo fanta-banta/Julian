@@ -41,6 +41,22 @@ class ScreenTimeAndroidModule : Module() {
       )
     }
 
+    Function("isProtectionActive") {
+      ProtectionAdmin.isActive(context)
+    }
+
+    Function("wasProtectionRemoved") {
+      RulesStore.isProtectionRemoved(context)
+    }
+
+    Function("openProtectionSettings") {
+      openSettings(ProtectionAdmin.requestIntent(context))
+    }
+
+    Function("isClockTampered") {
+      ClockGuard.isTampered(context)
+    }
+
     AsyncFunction("getInstalledApps") {
       val pm = context.packageManager
       val launcherIntent = Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_LAUNCHER)

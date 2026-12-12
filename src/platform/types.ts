@@ -7,6 +7,8 @@ export type PermissionStep = {
   granted: boolean;
 };
 
+export type TamperWarning = { kind: 'clock' | 'protection'; text: string };
+
 /** Alles, was das System zum Durchsetzen der Regeln braucht */
 export type EnforcementPlan = {
   mode: Mode;
@@ -24,6 +26,11 @@ export interface ScreenTimeAdapter {
   unavailableReason(): string;
   /** Liste der nötigen Berechtigungen mit aktuellem Status */
   getPermissionSteps(): Promise<PermissionStep[]>;
+  /**
+   * Warnungen, wenn jemand versucht, die Sperre zu umgehen (Uhr verstellt, Schutz ausgeschaltet).
+   * Optional: nur Android kann das erkennen.
+   */
+  getTamperWarnings?(): Promise<TamperWarning[]>;
   /** Fragt eine Berechtigung an bzw. öffnet die passende Systemeinstellung */
   requestPermission(key: string): Promise<void>;
   /** Startet die Durchsetzung (auch wenn die App geschlossen ist) */

@@ -44,5 +44,18 @@
         <action android:name="android.intent.action.MY_PACKAGE_REPLACED" />
       </intent-filter>
     </receiver>
+
+    <!-- Schutz vor dem Löschen: Geräteadministrator (das Kind muss ihn erst ausschalten, Keine Zeit merkt das) -->
+    <receiver
+      android:name="expo.modules.screentimeandroid.ProtectionAdmin"
+      android:permission="android.permission.BIND_DEVICE_ADMIN"
+      android:exported="true">
+      <meta-data
+        android:name="android.app.device_admin"
+        android:resource="@xml/keinezeit_device_admin" />
+      <intent-filter>
+        <action android:name="android.app.action.DEVICE_ADMIN_ENABLED" />
+      </intent-filter>
+    </receiver>
   </application>
 </manifest>

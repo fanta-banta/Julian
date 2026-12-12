@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Keine Richtlinien nötig: der Geräteadministrator dient nur als Schutz vor dem Löschen der App
+     und ihrer Daten (Android sperrt "Deinstallieren" und "Speicher löschen", solange er aktiv ist). -->
+<device-admin>
+  <uses-policies />
+</device-admin>

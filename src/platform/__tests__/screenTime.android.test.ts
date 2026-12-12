@@ -7,6 +7,10 @@ jest.mock('../../../modules/screen-time-android', () => ({
     hasOverlayPermission: jest.fn(() => false),
     openUsageAccessSettings: jest.fn(),
     openOverlaySettings: jest.fn(),
+    isProtectionActive: jest.fn(() => false),
+    wasProtectionRemoved: jest.fn(() => true),
+    openProtectionSettings: jest.fn(),
+    isClockTampered: jest.fn(() => true),
     getInstalledApps: jest.fn(async () => []),
     getUsedMinutes: jest.fn(async (_p: string[], _period: string) => 50),
     setRules: jest.fn(),
@@ -64,9 +68,19 @@ describe('Android', () => {
     expect(steps.map((s) => [s.key, s.granted])).toEqual([
       ['usage', true],
       ['overlay', false],
+      ['admin', false],
     ]);
     await screenTime.requestPermission('overlay');
     expect(mockNative.openOverlaySettings).toHaveBeenCalled();
+    await screenTime.requestPermission('admin');
+    expect(mockNative.openProtectionSettings).toHaveBeenCalled();
+  });
+
+  test('Warnungen bei verstellter Uhr und ausgeschaltetem Schutz', async () => {
+    const warnings = await screenTime.getTamperWarnings!();
+    expect(warnings).toHaveLength(2);
+    expect(warnings.map((w) => w.kind)).toEqual(['clock', 'protection']);
+    expect(warnings[0].text).toContain('Uhrzeit');
   });
 
   test('Zeit pro App, gestern und Einzel-Limits', async () => {

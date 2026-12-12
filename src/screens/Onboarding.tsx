@@ -421,8 +421,8 @@ function PermissionsStep({
     <Screen
       step={step}
       totalSteps={totalSteps}
-      title="Keine Zeit"
-      subtitle="Nutz deine Zeit. Damit die App deine Bildschirmzeit begrenzen kann, braucht sie zuerst deine Erlaubnis."
+      title="Erst die Erlaubnis"
+      subtitle="Damit die App deine Bildschirmzeit begrenzen kann, braucht sie zuerst deine Erlaubnis."
       footer={<Button label="Weiter" onPress={onNext} disabled={!allGranted} />}
     >
       {steps?.map((s) => (
@@ -561,6 +561,14 @@ function SetCode({ value, onChange }: { value: string; onChange: (c: string) => 
   );
 }
 
+/** Begrenzte Apps ohne die Ausnahmen (sonst stünden Ausnahme-Apps in beiden Zeilen) */
+function limitedSummary(selection: AppSelection, exceptions: AppSelection | null): string {
+  if (!selection.packages || !selection.labels || !exceptions?.packages?.length) return selection.summary;
+  const exempt = new Set(exceptions.packages);
+  const names = selection.packages.map((p, i) => (exempt.has(p) ? null : selection.labels![i])).filter(Boolean);
+  return names.length ? names.join(', ') : 'keine (alle sind Ausnahmen)';
+}
+
 function ConfirmStep({
   step,
   totalSteps,
@@ -662,7 +670,7 @@ function ConfirmStep({
     >
       <Card>
         {[
-          ['Begrenzte Apps', selection.summary],
+          ['Begrenzte Apps', limitedSummary(selection, exceptions)],
           ['Ohne Limit', exceptions && exceptions.count > 0 ? exceptions.summary : 'keine'],
           [mode === 'weekly' ? 'Wochenguthaben' : 'Tageslimit', `${formatMinutesDe(limit)} ${periodWord(mode)}`],
           ['Eigene Zeit für Apps', appLimits.length ? appLimits.map((l) => `${l.label} ${formatMinutesDe(l.minutes)}`).join(', ') : 'keine'],
