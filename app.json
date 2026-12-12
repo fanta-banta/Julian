@@ -36,7 +36,7 @@
         {}
       ]
     ],
-    "primaryColor": "#1D2E4D",
+    "primaryColor": "#4A0E22",
     "platforms": [
       "ios",
       "android",
@@ -45,7 +45,7 @@
     "android": {
       "package": "de.keinezeit.app",
       "adaptiveIcon": {
-        "backgroundColor": "#1D2E4D",
+        "backgroundColor": "#4A0E22",
         "foregroundImage": "./assets/android-icon-foreground.png",
         "backgroundImage": "./assets/android-icon-background.png",
         "monochromeImage": "./assets/android-icon-monochrome.png"

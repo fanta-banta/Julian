@@ -128,22 +128,22 @@ export function buildParentMail(opts: {
     .filter((l) => l !== null)
     .join('\n');
   const n = escapeHtml(childName);
-  const html = `<!doctype html><html lang="de"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width"></head><body style="margin:0;background:#E6DCC6;font-family:-apple-system,Segoe UI,Helvetica,Arial,sans-serif;color:#1D2E4D">
-<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:#E6DCC6;padding:32px 12px"><tr><td align="center">
-<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:480px;background:#F2EBDD;border-radius:16px;overflow:hidden">
-<tr><td style="background:#1D2E4D;padding:28px 28px 24px;color:#EFE6D2">
-<div style="font-size:12px;letter-spacing:2px;text-transform:uppercase;color:#C9B68E">Keine Zeit</div>
+  const html = `<!doctype html><html lang="de"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width"></head><body style="margin:0;background:#F7F3F1;font-family:-apple-system,Segoe UI,Helvetica,Arial,sans-serif;color:#4A0E22">
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:#F7F3F1;padding:32px 12px"><tr><td align="center">
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:480px;background:#FFFFFF;border-radius:16px;overflow:hidden">
+<tr><td style="background:#4A0E22;padding:28px 28px 24px;color:#F8F2EF">
+<div style="font-size:12px;letter-spacing:2px;text-transform:uppercase;color:#F2B134">Keine Zeit</div>
 <div style="font-family:Georgia,serif;font-size:26px;line-height:1.25;margin-top:8px">${n} bittet um ${formatMinutes(wantedMinutes)} mehr</div>
 </td></tr>
 <tr><td style="padding:24px 28px 8px;font-size:16px;line-height:1.5">
 <p style="margin:0 0 12px">${n} hat die Bildschirmzeit aufgebraucht und fragt dich nach mehr Zeit.</p>
-${message ? `<p style="margin:0 0 12px;padding:12px 14px;background:#E6DCC6;border-radius:10px">„${escapeHtml(message)}“</p>` : ''}
+${message ? `<p style="margin:0 0 12px;padding:12px 14px;background:#F7F3F1;border-radius:10px">„${escapeHtml(message)}“</p>` : ''}
 <p style="margin:0 0 20px">Du entscheidest, wie viel. Die Zeit kommt sofort auf dem Handy an.</p>
-<a href="${escapeHtml(link)}" style="display:inline-block;background:#1D2E4D;color:#EFE6D2;text-decoration:none;font-weight:600;padding:14px 26px;border-radius:999px">Zeit festlegen</a>
+<a href="${escapeHtml(link)}" style="display:inline-block;background:#4A0E22;color:#F8F2EF;text-decoration:none;font-weight:600;padding:14px 26px;border-radius:12px">Zeit festlegen</a>
 </td></tr>
-<tr><td style="padding:20px 28px 28px;font-size:13px;color:#6B6550">Der Link gilt nur für diese Anfrage. Wenn du nichts tust, bekommt ${n} keine zusätzliche Zeit.</td></tr>
+<tr><td style="padding:20px 28px 28px;font-size:13px;color:#7A6169">Der Link gilt nur für diese Anfrage. Wenn du nichts tust, bekommt ${n} keine zusätzliche Zeit.</td></tr>
 </table>
-<div style="font-size:12px;color:#6B6550;margin-top:16px">Keine Zeit – nutz deine zeit.</div>
+<div style="font-size:12px;color:#7A6169;margin-top:16px">Keine Zeit – nutz deine zeit.</div>
 </td></tr></table></body></html>`;
   return { subject, text, html };
 }

@@ -524,7 +524,7 @@ describe('Intro-Slideshow', () => {
     const onDone = jest.fn();
     await render(wrap(<Intro onDone={onDone} />));
     // Breite messen lassen, damit die Folien erscheinen
-    await fireEvent(screen.getByText('Keine Zeit').parent!.parent!.children[1] as any, 'layout', {
+    await fireEvent(screen.getByTestId('intro-slides'), 'layout', {
       nativeEvent: { layout: { width: 390, height: 600, x: 0, y: 0 } },
     });
     expect(screen.getByText('Deine Zeit gehört dir.')).toBeTruthy();

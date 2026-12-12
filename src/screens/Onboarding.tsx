@@ -25,7 +25,7 @@ import { DEMO_CHILD_NAME, DEMO_CODE, DEMO_PARENT_EMAIL, DEMO_SELECTION } from '.
 import { PinPad } from '../pin';
 import type { Runtime } from '../platform/runtime';
 import type { AppLimit, PermissionStep } from '../platform/types';
-import { Button, Card, CheckDot, Chips, colors, Field, fonts, Screen, styles, TicketIcons, WarningBox } from '../ui';
+import { BigTime, Button, Card, CheckDot, Chips, colors, Field, fonts, overline, Screen, styles, TicketIcons, WarningBox } from '../ui';
 import { Dialog } from '../dialog';
 
 type Step = 'name' | 'permissions' | 'parent' | 'mode' | 'apps' | 'exceptions' | 'limit' | 'appLimits' | 'tickets' | 'confirm';
@@ -455,10 +455,8 @@ function LimitPicker({ mode, value, onChange }: { mode: Mode; value: number; onC
           <Text style={local.roundText}>−</Text>
         </Pressable>
         <View style={local.limitValue}>
-          <Text style={local.limitNumber} accessibilityLiveRegion="polite">
-            {formatMinutesDe(value)}
-          </Text>
-          <Text style={styles.muted}>{periodWord(mode)}</Text>
+          <BigTime minutes={value} size={60} color={colors.primary} unitColor={colors.muted} align="center" />
+          <Text style={local.limitPer}>{periodWord(mode)}</Text>
         </View>
         <Pressable
           style={local.round}
@@ -700,43 +698,43 @@ function ConfirmStep({
 }
 
 const local = StyleSheet.create({
-  pickTitle: { fontFamily: fonts.semibold, fontSize: 15, color: colors.text, marginBottom: 10 },
-  codeTitle: { fontFamily: fonts.display, fontSize: 22, color: colors.text, marginTop: 8 },
-  codeIntro: { marginTop: 4, marginBottom: 16 },
-  codeLabel: { fontFamily: fonts.semibold, fontSize: 16, color: colors.text, textAlign: 'center' },
-  codeError: { fontFamily: fonts.medium, color: colors.danger, fontSize: 14, textAlign: 'center', marginVertical: 10 },
-  error: { fontFamily: fonts.medium, color: colors.danger, marginTop: -8, marginBottom: 14, fontSize: 14 },
-  permTitle: { fontFamily: fonts.semibold, fontSize: 17, color: colors.text, flex: 1 },
+  pickTitle: { ...overline, color: colors.muted, marginBottom: 12 },
+  codeTitle: { fontFamily: fonts.display, fontSize: 30, lineHeight: 32, color: colors.text, marginTop: 14 },
+  codeIntro: { marginTop: 6, marginBottom: 18 },
+  codeLabel: { fontFamily: fonts.bold, fontSize: 15, color: colors.text, textAlign: 'center', marginTop: 6 },
+  codeError: { fontFamily: fonts.semibold, color: colors.danger, fontSize: 14, textAlign: 'center', marginVertical: 10 },
+  error: { fontFamily: fonts.semibold, color: colors.danger, marginTop: -10, marginBottom: 14, fontSize: 14 },
+  permTitle: { fontFamily: fonts.bold, fontSize: 17, color: colors.text, flex: 1 },
   permText: { marginTop: 6, marginBottom: 14 },
   choice: {
     backgroundColor: colors.card,
-    borderRadius: 16,
-    padding: 20,
+    borderRadius: 20,
+    padding: 22,
     borderWidth: 1.5,
-    borderColor: 'transparent',
+    borderColor: colors.line,
     marginBottom: 12,
   },
-  choiceOn: { borderColor: colors.primary },
+  choiceOn: { borderColor: colors.primary, backgroundColor: colors.card },
   choiceHead: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 12 },
-  choiceTitle: { fontFamily: fonts.display, fontSize: 22, color: colors.text, flex: 1 },
+  choiceTitle: { fontFamily: fonts.display, fontSize: 28, lineHeight: 30, color: colors.text, flex: 1 },
   choiceText: { marginTop: 8 },
-  limitRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginVertical: 28 },
+  limitRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginVertical: 32 },
   round: {
-    width: 56,
-    height: 56,
-    borderRadius: 28,
-    borderWidth: 1,
+    width: 58,
+    height: 58,
+    borderRadius: 29,
+    borderWidth: 1.5,
     borderColor: colors.primary,
     alignItems: 'center',
     justifyContent: 'center',
   },
-  roundText: { fontFamily: fonts.body, color: colors.primary, fontSize: 28, marginTop: -3 },
+  roundText: { fontFamily: fonts.medium, color: colors.primary, fontSize: 26, marginTop: -2 },
   limitValue: { alignItems: 'center', flex: 1 },
-  limitNumber: { fontFamily: fonts.display, fontSize: 48, lineHeight: 56, color: colors.primary, textAlign: 'center' },
-  row: { paddingVertical: 12 },
+  limitPer: { ...overline, color: colors.beigeDeep, marginTop: 6 },
+  row: { paddingVertical: 14 },
   rowLine: { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: colors.line },
-  summaryValue: { fontFamily: fonts.semibold, fontSize: 16, color: colors.text, marginTop: 2 },
-  checkRow: { flexDirection: 'row', alignItems: 'center', gap: 14, paddingVertical: 8 },
+  summaryValue: { fontFamily: fonts.semibold, fontSize: 16, color: colors.text, marginTop: 4 },
+  checkRow: { flexDirection: 'row', alignItems: 'center', gap: 14, paddingVertical: 10 },
   checkbox: {
     width: 26,
     height: 26,
@@ -747,5 +745,5 @@ const local = StyleSheet.create({
     justifyContent: 'center',
   },
   checkboxOn: { backgroundColor: colors.primary, borderColor: colors.primary },
-  checkMark: { fontFamily: fonts.semibold, color: colors.onPrimary, fontSize: 15 },
+  checkMark: { fontFamily: fonts.bold, color: colors.amber, fontSize: 15 },
 });

@@ -11,7 +11,7 @@ import {
   View,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { Button, colors, fonts, Logo } from '../ui';
+import { Button, colors, fonts, Logo, overline } from '../ui';
 
 /** Kleine, ruhige Bilder für jede Folie (nur aus Formen gebaut, keine Emojis) */
 function ArtLogo() {
@@ -37,10 +37,18 @@ function ArtTickets() {
   return (
     <View style={art.tickets}>
       {[0, 1, 2].map((i) => (
-        <View key={i} style={[art.ticket, { transform: [{ rotate: `${(i - 1) * 7}deg` }], marginTop: i === 1 ? 0 : 14 }]}>
+        <View
+          key={i}
+          style={[
+            art.ticket,
+            i === 1 && art.ticketAccent,
+            { transform: [{ rotate: `${(i - 1) * 7}deg` }], marginTop: i === 1 ? 0 : 14 },
+          ]}
+        >
           <View style={[art.notch, { left: -8 }]} />
           <View style={[art.notch, { right: -8 }]} />
           <Text style={art.ticketValue}>+10</Text>
+          <View style={art.perf} />
           <Text style={art.ticketUnit}>Minuten</Text>
         </View>
       ))}
@@ -102,7 +110,12 @@ export function Intro({ onDone }: { onDone: () => void }) {
   return (
     <SafeAreaView style={local.safe} edges={['top', 'bottom']}>
       <View style={local.top}>
-        <Text style={local.brand}>Keine Zeit</Text>
+        <View style={local.brandRow}>
+          <Text style={local.brand}>Keine Zeit</Text>
+          <Text style={local.counter}>
+            {String(index + 1).padStart(2, '0')} / {String(SLIDES.length).padStart(2, '0')}
+          </Text>
+        </View>
         {!last && (
           <Pressable onPress={onDone} accessibilityRole="button" hitSlop={12}>
             <Text style={local.skip}>Überspringen</Text>
@@ -110,7 +123,7 @@ export function Intro({ onDone }: { onDone: () => void }) {
         )}
       </View>
 
-      <View style={local.flex} onLayout={onLayout}>
+      <View style={local.flex} onLayout={onLayout} testID="intro-slides">
         {width > 0 && (
           <ScrollView
             ref={scroller}
@@ -163,44 +176,54 @@ const local = StyleSheet.create({
     justifyContent: 'space-between',
     alignItems: 'center',
     paddingHorizontal: 28,
-    paddingTop: 12,
+    paddingTop: 14,
   },
-  brand: { fontFamily: fonts.display, color: colors.beige, fontSize: 18 },
-  skip: { fontFamily: fonts.medium, color: colors.onPrimaryMuted, fontSize: 15 },
+  brand: { fontFamily: fonts.displayItalic, color: colors.onPrimary, fontSize: 21 },
+  brandRow: { flexDirection: 'row', alignItems: 'baseline', gap: 14 },
+  counter: { ...overline, color: colors.amber, fontSize: 11 },
+  skip: { fontFamily: fonts.semibold, color: colors.onPrimaryMuted, fontSize: 14 },
   slide: { paddingHorizontal: 28 },
-  artBox: { height: 220, justifyContent: 'center', alignItems: 'flex-start', marginBottom: 36 },
-  title: { fontFamily: fonts.display, color: colors.onPrimary, fontSize: 36, lineHeight: 42, maxWidth: 340 },
+  artBox: { height: 220, justifyContent: 'center', alignItems: 'flex-start', marginBottom: 40 },
+  title: {
+    fontFamily: fonts.display,
+    color: colors.onPrimary,
+    fontSize: 46,
+    lineHeight: 47,
+    letterSpacing: -0.8,
+    maxWidth: 340,
+  },
   text: {
     fontFamily: fonts.body,
     color: colors.onPrimaryMuted,
     fontSize: 17,
-    lineHeight: 26,
-    marginTop: 16,
-    maxWidth: 340,
+    lineHeight: 27,
+    marginTop: 18,
+    maxWidth: 330,
   },
-  bottom: { paddingHorizontal: 28, paddingBottom: 12, gap: 24 },
-  dots: { flexDirection: 'row', gap: 8 },
-  dot: { width: 8, height: 8, borderRadius: 4, backgroundColor: 'rgba(239,230,210,0.25)' },
-  dotOn: { width: 28, backgroundColor: colors.beige },
+  bottom: { paddingHorizontal: 28, paddingBottom: 12, gap: 26 },
+  dots: { flexDirection: 'row', gap: 6 },
+  dot: { width: 6, height: 6, borderRadius: 3, backgroundColor: colors.onPrimaryLine },
+  dotOn: { width: 26, backgroundColor: colors.amber },
 });
 
 const art = StyleSheet.create({
-  limit: { width: 260 },
-  limitNumber: { fontFamily: fonts.display, color: colors.onPrimary, fontSize: 72, lineHeight: 80 },
-  limitTrack: { height: 3, backgroundColor: 'rgba(239,230,210,0.2)', marginTop: 18, borderRadius: 2 },
-  limitFill: { height: 3, width: '68%', backgroundColor: colors.beige, borderRadius: 2 },
-  limitScale: { flexDirection: 'row', justifyContent: 'space-between', marginTop: 8 },
-  scaleText: { fontFamily: fonts.body, color: colors.onPrimaryMuted, fontSize: 12 },
-  tickets: { flexDirection: 'row', gap: 10 },
+  limit: { width: 270 },
+  limitNumber: { fontFamily: fonts.display, color: colors.onPrimary, fontSize: 104, lineHeight: 104, letterSpacing: -2 },
+  limitTrack: { height: 2, backgroundColor: colors.onPrimaryLine, marginTop: 16, borderRadius: 1 },
+  limitFill: { height: 2, width: '68%', backgroundColor: colors.amber, borderRadius: 1 },
+  limitScale: { flexDirection: 'row', justifyContent: 'space-between', marginTop: 10 },
+  scaleText: { ...overline, fontSize: 10, color: colors.onPrimaryMuted },
+  tickets: { flexDirection: 'row', gap: 12 },
   ticket: {
-    width: 84,
-    height: 112,
-    borderRadius: 12,
-    backgroundColor: colors.beige,
+    width: 86,
+    height: 118,
+    borderRadius: 14,
+    backgroundColor: colors.onPrimary,
     alignItems: 'center',
     justifyContent: 'center',
     overflow: 'hidden',
   },
+  ticketAccent: { backgroundColor: colors.amber },
   notch: {
     position: 'absolute',
     top: '50%',
@@ -210,17 +233,25 @@ const art = StyleSheet.create({
     borderRadius: 8,
     backgroundColor: colors.primary,
   },
-  ticketValue: { fontFamily: fonts.display, color: colors.primary, fontSize: 30 },
-  ticketUnit: { fontFamily: fonts.medium, color: colors.primary, fontSize: 11, marginTop: 2 },
+  perf: {
+    alignSelf: 'stretch',
+    marginHorizontal: 12,
+    marginVertical: 8,
+    borderTopWidth: 1,
+    borderStyle: 'dashed',
+    borderColor: 'rgba(74,14,34,0.3)',
+  },
+  ticketValue: { fontFamily: fonts.display, color: colors.primary, fontSize: 36, lineHeight: 38 },
+  ticketUnit: { ...overline, color: colors.primary, fontSize: 9 },
   gift: {
-    width: 200,
-    height: 200,
-    borderRadius: 100,
+    width: 210,
+    height: 210,
+    borderRadius: 105,
     borderWidth: 1,
-    borderColor: 'rgba(239,230,210,0.4)',
+    borderColor: 'rgba(242,177,52,0.45)',
     alignItems: 'center',
     justifyContent: 'center',
   },
-  giftValue: { fontFamily: fonts.display, color: colors.beige, fontSize: 64, lineHeight: 72 },
-  giftLabel: { fontFamily: fonts.medium, color: colors.onPrimaryMuted, fontSize: 13 },
+  giftValue: { fontFamily: fonts.display, color: colors.amber, fontSize: 84, lineHeight: 86, letterSpacing: -1.5 },
+  giftLabel: { ...overline, color: colors.onPrimaryMuted, fontSize: 10, marginTop: 4 },
 });

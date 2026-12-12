@@ -258,7 +258,7 @@ export function Emergency({
 
 const local = StyleSheet.create({
   mb: { marginBottom: 16 },
-  title: { fontFamily: fonts.display, fontSize: 22, color: colors.text, marginBottom: 6 },
-  demo: { marginTop: 18, paddingTop: 14, borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: colors.line },
-  demoLabel: { fontFamily: fonts.medium, fontSize: 13, color: colors.beigeDeep, marginBottom: 10 },
+  title: { fontFamily: fonts.display, fontSize: 32, lineHeight: 34, letterSpacing: -0.4, color: colors.text, marginBottom: 8 },
+  demo: { marginTop: 20, paddingTop: 16, borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: colors.line },
+  demoLabel: { fontFamily: fonts.bold, fontSize: 10, letterSpacing: 1.6, textTransform: 'uppercase', color: colors.beigeDeep, marginBottom: 12 },
 });

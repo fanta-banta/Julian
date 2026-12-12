@@ -183,18 +183,18 @@ export function ParentOptions({ runtime, settings, onClose }: { runtime: Runtime
 }
 
 const local = StyleSheet.create({
-  cardTitle: { fontFamily: fonts.display, fontSize: 22, color: colors.text, marginBottom: 8 },
+  cardTitle: { fontFamily: fonts.display, fontSize: 32, lineHeight: 34, letterSpacing: -0.4, color: colors.text, marginBottom: 10 },
   toggle: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 6 },
   toggleText: { flex: 1 },
   note: { marginTop: 8, marginBottom: 12 },
   empty: { marginBottom: 14 },
-  pickTitle: { fontFamily: fonts.medium, color: colors.text, fontSize: 14 },
+  pickTitle: { fontFamily: fonts.bold, fontSize: 11, letterSpacing: 1.6, textTransform: 'uppercase', color: colors.muted },
   item: { borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: colors.line, marginBottom: 4 },
   row: { flexDirection: 'row', alignItems: 'center', gap: 4, paddingVertical: 10 },
   extend: { paddingBottom: 12, gap: 10 },
-  extendText: { fontFamily: fonts.medium, color: colors.text, fontSize: 14 },
+  extendText: { fontFamily: fonts.bold, color: colors.primary, fontSize: 14 },
   rowMain: { flex: 1 },
-  rowLabel: { fontFamily: fonts.medium, color: colors.text, fontSize: 15 },
+  rowLabel: { fontFamily: fonts.semibold, color: colors.text, fontSize: 16 },
   remove: { paddingVertical: 6, paddingHorizontal: 10 },
-  removeText: { fontFamily: fonts.medium, color: colors.danger, fontSize: 14 },
+  removeText: { fontFamily: fonts.semibold, color: colors.danger, fontSize: 14 },
 });

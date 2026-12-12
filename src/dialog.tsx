@@ -37,6 +37,7 @@ export function DialogHost() {
       <View style={local.backdrop}>
         {dialog && (
           <View style={local.box} accessibilityRole="alert">
+            <View style={local.rule} />
             <Text style={local.title}>{dialog.title}</Text>
             {dialog.message ? <Text style={local.message}>{dialog.message}</Text> : null}
             <View style={local.buttons}>
@@ -57,9 +58,16 @@ export function DialogHost() {
 }
 
 const local = StyleSheet.create({
-  backdrop: { flex: 1, backgroundColor: 'rgba(19,30,51,0.6)', alignItems: 'center', justifyContent: 'center', padding: 24 },
-  box: { width: '100%', maxWidth: 400, backgroundColor: colors.card, borderRadius: 26, padding: 24 },
-  title: { fontFamily: fonts.display, fontSize: 24, color: colors.text, marginBottom: 8 },
-  message: { fontFamily: fonts.body, fontSize: 16, lineHeight: 23, color: colors.text, marginBottom: 18 },
+  backdrop: { flex: 1, backgroundColor: colors.backdrop, alignItems: 'center', justifyContent: 'center', padding: 24 },
+  box: {
+    width: '100%',
+    maxWidth: 400,
+    backgroundColor: colors.bg,
+    borderRadius: 24,
+    padding: 26,
+  },
+  rule: { width: 28, height: 2, backgroundColor: colors.amber, marginBottom: 16 },
+  title: { fontFamily: fonts.display, fontSize: 32, lineHeight: 34, letterSpacing: -0.4, color: colors.text, marginBottom: 10 },
+  message: { fontFamily: fonts.body, fontSize: 16, lineHeight: 24, color: colors.muted, marginBottom: 20 },
   buttons: { gap: 8 },
 });

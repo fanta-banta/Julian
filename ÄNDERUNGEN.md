@@ -2,6 +2,40 @@
 
 Hier steht jede Änderung, damit du nachvollziehen kannst, was gemacht wurde. Die neuesten stehen oben.
 
+## 12.12.2026, komplett neues Design (Midnight Cherry, Powder White, Amber)
+
+Alle Funktionen sind unverändert, nur das Aussehen ist neu.
+
+**Farben**
+- Midnight Cherry `#4A0E22` ist die Hauptfarbe für Startbildschirm, Intro, Code-Sperre, Knöpfe und die große Zeit-Karte.
+- Powder White `#F7F3F1` ist der Hintergrund, die Karten sind reines Weiß mit feiner Kante statt farbiger Flächen.
+- Amber Yellow `#F2B134` nur als Akzent: Fortschrittsbalken, Ticket-Werte, gefüllte Code-Punkte, kleine
+  Überschriften, Zeit-Konto, wenn dort etwas liegt.
+
+**Schriften**
+- Überschriften und große Zahlen: Instrument Serif (schmal, elegant, auch kursiv für „Aufgebraucht.“).
+- Text: Manrope statt Inter, damit es nicht mehr nach Standard-Vorlage aussieht.
+- Kleine Überschriften in Großbuchstaben mit Abstand (z. B. „NOCH ÜBRIG HEUTE“, „3 VON 3 ÜBRIG“).
+
+**Bildschirme**
+- Intro: Zähler „01 / 04“ oben, große Serifen-Titel, Tickets mit Perforation (mittleres in Amber), Amber-Punkte.
+- Startbildschirm: großer zweizeiliger Schriftzug „Keine Zeit“, Amber-Linie, Slogan kursiv.
+- Einrichtung: Schrittanzeige „03 / 10“ mit feiner Linie, größere Titel, Auswahlkarten mit Kirsch-Rahmen,
+  Limit als große Zahl mit kleiner Einheit, Knöpfe mit weichen Ecken statt Pillenform.
+- Übersicht: Datum oben, Restzeit riesig in Serifenschrift („10 Min.“, Einheit in Amber), Kennzahlen durch feine
+  Linien getrennt, Tickets als Kirsch-Eintrittskarten mit Amber-Wert, Zeit pro App mit feinen Balken.
+- Code-Sperre: Zahlenfeld mit feinen Ringen statt Flächen, Punkte füllen sich in Amber.
+- Hinweisfenster: Powder White mit kleiner Amber-Linie und großem Serifen-Titel.
+- Notfall, Eltern-Bereich und App-Auswahl im gleichen Stil.
+
+**Außerdem**
+- App-Symbol neu: Sanduhr in Powder White mit Amber-Sand auf Midnight Cherry (auch Android-Symbol, Startbild, Favicon).
+- Android-Sperrbildschirm, Eltern-Webseite und die E-Mail an die Eltern in den neuen Farben.
+- Neue Schrift-Pakete: @expo-google-fonts/instrument-serif und @expo-google-fonts/manrope.
+- Dateien: ui.tsx, App.tsx, Intro.tsx, Onboarding.tsx, Dashboard.tsx, Emergency.tsx, ParentOptions.tsx, pin.tsx,
+  dialog.tsx, demo.tsx, assets/*.png, app.json, BlockActivity.kt, eltern-seite/index.html, logic.ts (E-Mail).
+- Alle 62 Tests grün. Die neuen Farben gelten auf dem Handy erst mit einer neuen APK.
+
 ## 12.12.2026, eigene App-Zeit verlängern (deine Antwort: ja, aber nur mit Code)
 
 - Im Eltern-Bereich (nur mit Bildschirmcode) hat jede App mit eigener Zeit jetzt den Knopf **„Verlängern“**.

@@ -31,7 +31,10 @@ export function PinPad({
   length?: number;
 }) {
   const fg = tone === 'dark' ? colors.onPrimary : colors.primary;
-  const keyBg = tone === 'dark' ? 'rgba(239,230,210,0.10)' : 'rgba(29,46,77,0.07)';
+  // Tasten als feine Ringe, gefüllte Punkte in Amber (dunkel) bzw. Kirsch (hell)
+  const ring = tone === 'dark' ? colors.onPrimaryLine : colors.line;
+  const filled = tone === 'dark' ? colors.amber : colors.primary;
+  const pressedBg = tone === 'dark' ? 'rgba(248,242,239,0.12)' : colors.tint;
   const press = (k: string) => {
     if (disabled) return;
     if (k === 'del') onChange(value.slice(0, -1));
@@ -43,7 +46,7 @@ export function PinPad({
         {Array.from({ length }).map((_, i) => (
           <View
             key={i}
-            style={[pin.dot, { borderColor: fg }, i < value.length && { backgroundColor: fg }]}
+            style={[pin.dot, { borderColor: i < value.length ? filled : fg }, i < value.length && { backgroundColor: filled }]}
           />
         ))}
       </View>
@@ -59,8 +62,8 @@ export function PinPad({
               accessibilityLabel={k === 'del' ? 'Löschen' : `Ziffer ${k}`}
               style={({ pressed }) => [
                 pin.key,
-                k !== 'del' && { backgroundColor: keyBg },
-                pressed && { opacity: 0.55 },
+                k !== 'del' && { borderWidth: 1, borderColor: ring },
+                pressed && { backgroundColor: pressedBg },
               ]}
             >
               <Text style={[k === 'del' ? pin.delText : pin.keyText, { color: fg }]}>
@@ -183,12 +186,12 @@ export function CodeLock({
 
 const pin = StyleSheet.create({
   wrap: { alignItems: 'center' },
-  dots: { flexDirection: 'row', gap: 16, marginBottom: 28 },
-  dot: { width: 13, height: 13, borderRadius: 7, borderWidth: 1.5 },
+  dots: { flexDirection: 'row', gap: 14, marginBottom: 30 },
+  dot: { width: 12, height: 12, borderRadius: 6, borderWidth: 1.5 },
   grid: { width: 276, flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-between', rowGap: 14 },
   key: { width: 76, height: 76, borderRadius: 38, alignItems: 'center', justifyContent: 'center' },
-  keyText: { fontFamily: fonts.display, fontSize: 30 },
-  delText: { fontFamily: fonts.medium, fontSize: 14 },
+  keyText: { fontFamily: fonts.display, fontSize: 34, lineHeight: 38 },
+  delText: { fontFamily: fonts.semibold, fontSize: 13 },
 });
 
 const lock = StyleSheet.create({
@@ -202,14 +205,22 @@ const lock = StyleSheet.create({
   },
   head: { alignItems: 'center' },
   eyebrow: {
-    fontFamily: fonts.medium,
-    fontSize: 12,
-    letterSpacing: 2,
+    fontFamily: fonts.bold,
+    fontSize: 11,
+    letterSpacing: 1.8,
     textTransform: 'uppercase',
-    color: colors.beige,
-    marginTop: 18,
+    color: colors.amber,
+    marginTop: 20,
   },
-  title: { fontFamily: fonts.display, fontSize: 28, color: colors.onPrimary, textAlign: 'center', marginTop: 8 },
+  title: {
+    fontFamily: fonts.display,
+    fontSize: 36,
+    lineHeight: 38,
+    letterSpacing: -0.4,
+    color: colors.onPrimary,
+    textAlign: 'center',
+    marginTop: 10,
+  },
   subtitle: {
     fontFamily: fonts.body,
     fontSize: 15,
@@ -218,7 +229,7 @@ const lock = StyleSheet.create({
     textAlign: 'center',
     marginTop: 8,
   },
-  error: { fontFamily: fonts.medium, fontSize: 14, color: '#E7B9A8', marginTop: 14, textAlign: 'center' },
+  error: { fontFamily: fonts.medium, fontSize: 14, color: '#F4C9A0', marginTop: 14, textAlign: 'center' },
   foot: { gap: 4 },
   cancel: { alignItems: 'center', paddingVertical: 16 },
   cancelText: { fontFamily: fonts.medium, fontSize: 16, color: colors.onPrimaryMuted },

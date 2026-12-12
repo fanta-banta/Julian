@@ -23,7 +23,7 @@ import type { AppUsage } from '../platform/types';
 import { CodeLock } from '../pin';
 import type { Runtime } from '../platform/runtime';
 import { storage } from '../storage';
-import { Button, Card, colors, fonts, Screen, styles, TicketIcons, WarningBox } from '../ui';
+import { BigTime, Button, Card, colors, fonts, overline, Screen, styles, TicketIcons, WarningBox } from '../ui';
 import { Dialog } from '../dialog';
 import { makePlan } from './plan';
 import { effectiveAppLimits } from '../logic/parentOptions';
@@ -243,7 +243,7 @@ export function Dashboard({
 
   return (
     <Screen
-      eyebrow={runtime.demo ? 'Vorschau, es wird nichts gesperrt' : undefined}
+      eyebrow={runtime.demo ? 'Vorschau · es wird nichts gesperrt' : formatTodayDe(now)}
       title={weekly ? 'Diese Woche' : 'Heute'}
     >
       {missingPermission && (
@@ -257,15 +257,23 @@ export function Dashboard({
         <Text style={local.heroLabel}>
           {limitReached ? 'Deine Zeit' : weekly ? 'Noch übrig diese Woche' : 'Noch übrig heute'}
         </Text>
-        <Text style={local.heroValue} numberOfLines={1} adjustsFontSizeToFit>
-          {limitReached ? 'Aufgebraucht' : remaining != null ? formatMinutesDe(remaining) : 'Läuft'}
-        </Text>
+        <View style={local.heroValueBox}>
+          {limitReached ? (
+            <Text style={local.heroWord}>Aufgebraucht.</Text>
+          ) : remaining != null ? (
+            <BigTime minutes={remaining} size={80} color={colors.onPrimary} unitColor={colors.amber} />
+          ) : (
+            <Text style={local.heroWord}>Läuft.</Text>
+          )}
+        </View>
         <View style={local.heroBar}>
           {progress != null && <View style={[local.heroFill, { width: `${Math.round(progress * 100)}%` }]} />}
         </View>
         <View style={local.stats}>
           <Stat label="Verbraucht" value={usedMinutes != null ? formatMinutesDe(usedMinutes) : '–'} />
-          <Stat label="Zeit-Konto" value={formatMinutesDe(konto)} />
+          <View style={local.statDivider} />
+          <Stat label="Zeit-Konto" value={formatMinutesDe(konto)} accent={konto > 0} />
+          <View style={local.statDivider} />
           <Stat label="Gesamt" value={formatMinutesDe(allowed)} />
         </View>
         <Text style={local.heroNote}>
@@ -280,7 +288,7 @@ export function Dashboard({
       <Card>
         <View style={local.cardHead}>
           <Text style={local.cardTitle}>Tickets</Text>
-          <Text style={styles.muted}>
+          <Text style={local.cardMeta}>
             {left} von {tcfg.perWeek} übrig
           </Text>
         </View>
@@ -301,7 +309,7 @@ export function Dashboard({
       <Card>
         <View style={local.cardHead}>
           <Text style={local.cardTitle}>Zeit-Konto</Text>
-          <Text style={styles.muted}>{formatMinutesDe(konto)} übrig</Text>
+          <Text style={local.cardMeta}>{formatMinutesDe(konto)} übrig</Text>
         </View>
         {[
           ['Aus Tickets', fromTickets],
@@ -325,7 +333,7 @@ export function Dashboard({
       <Card>
         <View style={local.cardHead}>
           <Text style={local.cardTitle}>Zeit pro App</Text>
-          {usage != null && <Text style={styles.muted}>{weekly ? 'diese Woche' : 'heute'}</Text>}
+          {usage != null && <Text style={local.cardMeta}>{weekly ? 'diese Woche' : 'heute'}</Text>}
         </View>
         {usage == null ? (
           <Text style={[styles.muted, local.status]}>
@@ -418,11 +426,11 @@ export function Dashboard({
   );
 }
 
-function Stat({ label, value }: { label: string; value: string }) {
+function Stat({ label, value, accent }: { label: string; value: string; accent?: boolean }) {
   return (
     <View style={local.stat}>
       <Text style={local.statLabel}>{label}</Text>
-      <Text style={local.statValue}>{value}</Text>
+      <Text style={[local.statValue, accent && { color: colors.amber }]}>{value}</Text>
     </View>
   );
 }
@@ -444,37 +452,56 @@ async function loadUsage(adapter: Runtime['adapter'], plan: ReturnType<typeof ma
   return [...main, ...more].sort((a, b) => b.minutes - a.minutes);
 }
 
+/** z. B. "Samstag, 12. Dezember" */
+function formatTodayDe(d: Date): string {
+  return d.toLocaleDateString('de-DE', { weekday: 'long', day: 'numeric', month: 'long' });
+}
+
 const local = StyleSheet.create({
-  stats: { flexDirection: 'row', gap: 10, marginTop: 16 },
+  stats: {
+    flexDirection: 'row',
+    marginTop: 22,
+    paddingTop: 18,
+    borderTopWidth: StyleSheet.hairlineWidth,
+    borderTopColor: colors.onPrimaryLine,
+  },
   stat: { flex: 1 },
-  statLabel: { fontFamily: fonts.body, color: colors.onPrimaryMuted, fontSize: 12 },
-  statValue: { fontFamily: fonts.semibold, color: colors.onPrimary, fontSize: 15, marginTop: 2 },
-  usageList: { marginTop: 8, marginBottom: 4, gap: 14 },
+  statDivider: { width: StyleSheet.hairlineWidth, backgroundColor: colors.onPrimaryLine, marginHorizontal: 12 },
+  statLabel: { ...overline, fontSize: 9, letterSpacing: 1, color: colors.onPrimaryMuted },
+  statValue: { fontFamily: fonts.bold, color: colors.onPrimary, fontSize: 14, lineHeight: 19, marginTop: 6 },
+  usageList: { marginTop: 14, marginBottom: 18, gap: 18 },
   usageItem: {},
-  usageHead: { flexDirection: 'row', justifyContent: 'space-between', gap: 12 },
-  usageLabel: { fontFamily: fonts.medium, color: colors.text, fontSize: 15, flexShrink: 1 },
-  usageValue: { fontFamily: fonts.medium, color: colors.muted, fontSize: 14 },
-  usageBar: { height: 6, borderRadius: 3, backgroundColor: colors.line, marginTop: 6, overflow: 'hidden' },
-  usageFill: { height: 6, borderRadius: 3, backgroundColor: colors.primary },
-  usageCap: { fontFamily: fonts.body, color: colors.muted, fontSize: 12, marginTop: 4 },
-  hero: { backgroundColor: colors.primary, borderRadius: 16, padding: 24, marginBottom: 12 },
-  heroLabel: { fontFamily: fonts.medium, color: colors.beige, fontSize: 14 },
-  heroValue: { fontFamily: fonts.display, color: colors.onPrimary, fontSize: 38, lineHeight: 46, marginTop: 6 },
-  heroBar: { height: 4, borderRadius: 2, backgroundColor: 'rgba(239,230,210,0.18)', marginTop: 18, overflow: 'hidden' },
-  heroFill: { height: 4, backgroundColor: colors.beige },
-  heroMeta: { flexDirection: 'row', justifyContent: 'space-between', marginTop: 10 },
-  heroMetaText: { fontFamily: fonts.body, color: colors.onPrimaryMuted, fontSize: 13 },
-  heroNote: { fontFamily: fonts.body, color: colors.onPrimaryMuted, fontSize: 14, lineHeight: 21, marginTop: 12 },
-  cardHead: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'baseline' },
-  cardTitle: { fontFamily: fonts.display, fontSize: 22, color: colors.text, marginBottom: 4 },
-  status: { marginTop: 10, marginBottom: 14 },
+  usageHead: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'baseline', gap: 12 },
+  usageLabel: { fontFamily: fonts.semibold, color: colors.text, fontSize: 15, flexShrink: 1 },
+  usageValue: { fontFamily: fonts.display, color: colors.primary, fontSize: 22, lineHeight: 24 },
+  usageBar: { height: 3, borderRadius: 2, backgroundColor: colors.line, marginTop: 8, overflow: 'hidden' },
+  usageFill: { height: 3, borderRadius: 2, backgroundColor: colors.primary },
+  usageCap: { ...overline, fontSize: 9.5, color: colors.beigeDeep, marginTop: 8 },
+  hero: { backgroundColor: colors.primary, borderRadius: 26, padding: 26, paddingTop: 24, marginBottom: 14 },
+  heroLabel: { ...overline, color: colors.amber },
+  heroValueBox: { marginTop: 10, minHeight: 84, justifyContent: 'center' },
+  heroWord: {
+    fontFamily: fonts.displayItalic,
+    color: colors.onPrimary,
+    fontSize: 60,
+    lineHeight: 64,
+    letterSpacing: -1,
+  },
+  heroBar: { height: 3, borderRadius: 2, backgroundColor: colors.onPrimaryLine, marginTop: 18, overflow: 'hidden' },
+  heroFill: { height: 3, backgroundColor: colors.amber },
+  heroNote: { fontFamily: fonts.body, color: colors.onPrimaryMuted, fontSize: 14, lineHeight: 21, marginTop: 16 },
+  cardHead: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'baseline', gap: 12 },
+  cardTitle: { fontFamily: fonts.display, fontSize: 32, lineHeight: 34, letterSpacing: -0.4, color: colors.text, marginBottom: 2 },
+  cardMeta: { ...overline, fontSize: 10, color: colors.beigeDeep },
+  status: { marginTop: 10, marginBottom: 16 },
   row: {
     flexDirection: 'row',
     justifyContent: 'space-between',
+    alignItems: 'baseline',
     gap: 16,
-    paddingVertical: 10,
+    paddingVertical: 12,
     borderBottomWidth: StyleSheet.hairlineWidth,
     borderBottomColor: colors.line,
   },
-  rowValue: { fontFamily: fonts.medium, color: colors.text, fontSize: 14, flexShrink: 1, textAlign: 'right' },
+  rowValue: { fontFamily: fonts.semibold, color: colors.text, fontSize: 14, flexShrink: 1, textAlign: 'right' },
 });

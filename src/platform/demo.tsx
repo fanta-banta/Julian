@@ -106,17 +106,23 @@ export function DemoAppPicker({ value, onChange }: AppPickerProps) {
 
 const local = StyleSheet.create({
   hint: { marginBottom: 12 },
-  list: { backgroundColor: colors.card, borderRadius: 16, paddingHorizontal: 16 },
+  list: {
+    backgroundColor: colors.card,
+    borderRadius: 20,
+    paddingHorizontal: 16,
+    borderWidth: StyleSheet.hairlineWidth,
+    borderColor: colors.line,
+  },
   row: { flexDirection: 'row', alignItems: 'center', paddingVertical: 12, gap: 14 },
   rowLine: { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: colors.line },
   avatar: {
     width: 36,
     height: 36,
     borderRadius: 10,
-    backgroundColor: colors.beige,
+    backgroundColor: colors.tint,
     alignItems: 'center',
     justifyContent: 'center',
   },
-  avatarText: { fontFamily: fonts.display, fontSize: 18, color: colors.primary },
-  label: { flex: 1, fontFamily: fonts.medium, fontSize: 16, color: colors.text },
+  avatarText: { fontFamily: fonts.displayItalic, fontSize: 22, lineHeight: 24, color: colors.primary },
+  label: { flex: 1, fontFamily: fonts.semibold, fontSize: 16, color: colors.text },
 });

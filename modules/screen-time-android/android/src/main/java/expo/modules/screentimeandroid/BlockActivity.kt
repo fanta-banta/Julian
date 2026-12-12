@@ -23,12 +23,12 @@ class BlockActivity : Activity() {
       orientation = LinearLayout.VERTICAL
       gravity = Gravity.CENTER
       setPadding(dp(32), dp(32), dp(32), dp(32))
-      setBackgroundColor(Color.parseColor("#1D2E4D"))
+      setBackgroundColor(Color.parseColor("#4A0E22"))
     }
 
     root.addView(TextView(this).apply {
       text = "Keine Zeit mehr"
-      setTextColor(Color.parseColor("#EFE6D2"))
+      setTextColor(Color.parseColor("#F8F2EF"))
       setTextSize(TypedValue.COMPLEX_UNIT_SP, 30f)
       typeface = Typeface.DEFAULT_BOLD
       gravity = Gravity.CENTER
@@ -39,7 +39,7 @@ class BlockActivity : Activity() {
         "Die eigene Zeit für diese App ist für heute aufgebraucht.\nMorgen geht es weiter. Deine anderen Apps kannst du weiter nutzen. Ein Elternteil kann die Zeit in Keine Zeit mit dem Code verlängern."
       else
         "Deine Zeit für diese App ist aufgebraucht.\nNutz deine Zeit für etwas anderes – oder öffne Keine Zeit für ein Ticket oder den Notfallknopf."
-      setTextColor(Color.parseColor("#E6DCC6"))
+      setTextColor(Color.parseColor("#E9D9D6"))
       setTextSize(TypedValue.COMPLEX_UNIT_SP, 16f)
       gravity = Gravity.CENTER
       setPadding(0, dp(16), 0, dp(32))
@@ -49,10 +49,10 @@ class BlockActivity : Activity() {
       text = label
       isAllCaps = false
       setTextSize(TypedValue.COMPLEX_UNIT_SP, 16f)
-      setTextColor(if (filled) Color.parseColor("#1D2E4D") else Color.parseColor("#E6DCC6"))
+      setTextColor(if (filled) Color.parseColor("#4A0E22") else Color.parseColor("#E9D9D6"))
       background = GradientDrawable().apply {
         cornerRadius = dp(12).toFloat()
-        if (filled) setColor(Color.parseColor("#C9B68E")) else setStroke(dp(2), Color.parseColor("#C9B68E"))
+        if (filled) setColor(Color.parseColor("#F2B134")) else setStroke(dp(2), Color.parseColor("#F2B134"))
       }
       setOnClickListener { onClick() }
       layoutParams = LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, dp(52)).apply {
