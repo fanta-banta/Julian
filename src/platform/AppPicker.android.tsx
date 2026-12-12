@@ -38,6 +38,7 @@ export function AppPicker({ value, onChange }: AppPickerProps) {
     onChange({
       count: chosen.length,
       packages: chosen.map((a) => a.packageName),
+      labels: names,
       summary: names.length <= 3 ? names.join(', ') : `${names.slice(0, 3).join(', ')} und ${names.length - 3} weitere`,
     });
   };

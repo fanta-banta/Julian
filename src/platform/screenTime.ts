@@ -11,4 +11,8 @@ export const screenTime: ScreenTimeAdapter = {
   grantBonus: async () => {},
   isLimitReached: async () => false,
   getUsedMinutes: async () => null,
+  supportsAppDetails: false,
+  getUsageByApp: async () => null,
+  getPreviousPeriodUsedMinutes: async () => null,
+  setAppLimits: async () => {},
 };

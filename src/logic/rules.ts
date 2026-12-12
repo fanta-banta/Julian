@@ -40,8 +40,10 @@ export type AppSelection = {
   count: number;
   /** Kurzbeschreibung für die Anzeige, z. B. "Instagram, TikTok" */
   summary: string;
-  /** Nur Vorschau: Namen der ausgewählten Beispiel-Apps */
+  /** Android: Paketnamen; Vorschau: Namen der Beispiel-Apps */
   packages?: string[];
+  /** Anzeigenamen in gleicher Reihenfolge wie packages (Android / Vorschau) */
+  labels?: string[];
 };
 
 export type Settings = {
@@ -217,15 +219,46 @@ export function bonusMinutesThisWeek(state: TicketState | null | undefined, now:
   return t.usedOn.reduce((sum, _d, i) => sum + minutesAt(t, i), 0);
 }
 
-/** Von Eltern überwiesene Zeit für den aktuellen Zeitraum */
-export type CreditState = { periodKey: string; minutes: number };
+/**
+ * Zeit-Konto des aktuellen Zeitraums neben den Tickets:
+ * minutes = von den Eltern überwiesen, carry = aus dem letzten Zeitraum übertragen (wenn die Eltern das erlauben).
+ */
+export type CreditState = { periodKey: string; minutes: number; carry?: number };
 
+/** Von den Eltern überwiesene Minuten im aktuellen Zeitraum */
 export function creditMinutes(mode: Mode, credits: CreditState | null | undefined, now: Date): number {
   return credits && credits.periodKey === periodKey(mode, now) ? credits.minutes : 0;
 }
 
+/** Aus dem letzten Zeitraum übertragene Minuten */
+export function carryMinutes(mode: Mode, credits: CreditState | null | undefined, now: Date): number {
+  return credits && credits.periodKey === periodKey(mode, now) ? credits.carry ?? 0 : 0;
+}
+
 export function addCredit(mode: Mode, credits: CreditState | null | undefined, minutes: number, now: Date): CreditState {
-  return { periodKey: periodKey(mode, now), minutes: creditMinutes(mode, credits, now) + minutes };
+  return {
+    periodKey: periodKey(mode, now),
+    minutes: creditMinutes(mode, credits, now) + minutes,
+    carry: carryMinutes(mode, credits, now),
+  };
+}
+
+export function setCarry(mode: Mode, credits: CreditState | null | undefined, carry: number, now: Date): CreditState {
+  return { periodKey: periodKey(mode, now), minutes: creditMinutes(mode, credits, now), carry };
+}
+
+/** Schlüssel des vorherigen Zeitraums (gestern bzw. letzte Woche) */
+export function previousPeriodKey(mode: Mode, now: Date): string {
+  const d = new Date(now.getFullYear(), now.getMonth(), now.getDate() - (mode === 'weekly' ? 7 : 1), 12);
+  return periodKey(mode, d);
+}
+
+/**
+ * Ungenutzte Zeit, die in den neuen Zeitraum wandert: erlaubt minus genutzt,
+ * höchstens so viel wie ein ganzes Limit (damit sich nicht unbegrenzt etwas ansammelt).
+ */
+export function computeCarry(prevAllowed: number, prevUsed: number, limitMinutes: number): number {
+  return Math.max(0, Math.min(limitMinutes, Math.floor(prevAllowed - prevUsed)));
 }
 
 /**
@@ -242,7 +275,7 @@ export function bonusMinutesForPeriod(
     mode === 'weekly'
       ? bonusMinutesThisWeek(tickets, now)
       : bonusMinutesToday(tickets, now);
-  return ticketMinutes + creditMinutes(mode, credits, now);
+  return ticketMinutes + creditMinutes(mode, credits, now) + carryMinutes(mode, credits, now);
 }
 
 export function allowedMinutesToday(

@@ -9,10 +9,15 @@ import {
 } from '../parentCode';
 
 describe('Bildschirmcode', () => {
-  test('genau 6 Ziffern, nicht sechsmal dieselbe', () => {
+  test('4 bis 8 Ziffern, nicht überall dieselbe', () => {
     expect(isValidCode('482915')).toBe(true);
-    expect(isValidCode('12345')).toBe(false);
-    expect(isValidCode('1234567')).toBe(false);
+    expect(isValidCode('4829')).toBe(true);
+    expect(isValidCode('48291573')).toBe(true);
+    expect(isValidCode('482')).toBe(false);
+    expect(isValidCode('482915731')).toBe(false);
+    expect(isValidCode('12345', 6)).toBe(false);
+    expect(isValidCode('1234567', 6)).toBe(false);
+    expect(isValidCode('1111')).toBe(false);
     expect(isValidCode('12a456')).toBe(false);
     expect(isValidCode('777777')).toBe(false);
     expect(normalizeCode(' 48 29-15 ')).toBe('482915');

@@ -18,6 +18,12 @@ type ScreenTimeAndroidNative = {
   setRules(packages: string[], limitMinutes: number, period: 'day' | 'week'): void;
   /** Zusatzminuten (Tickets + Eltern-Zeit) für den Zeitraum mit diesem Schlüssel (yyyy-MM-dd des Beginns) */
   setBonus(periodKey: string, bonusMinutes: number): void;
+  /** Minuten pro App im Zeitraum (nur Apps mit Startbildschirm-Symbol bekommen einen Namen) */
+  getUsageByApp(packages: string[], period: 'day' | 'week'): Promise<{ packageName: string; label: string; minutes: number }[]>;
+  /** Genutzte Minuten zwischen zwei Zeitpunkten (ms); -1 ohne Nutzungszugriff */
+  getUsedMinutesBetween(packages: string[], startMillis: number, endMillis: number): Promise<number>;
+  /** Eigene Tageslimits pro App */
+  setAppLimits(packages: string[], minutes: number[]): void;
   startEnforcement(): void;
   stopEnforcement(): void;
 };

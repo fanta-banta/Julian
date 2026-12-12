@@ -1,11 +1,13 @@
 /**
- * Bildschirmcode der Eltern: 6 Ziffern, die ein Elternteil bei der Einrichtung festlegt.
+ * Bildschirmcode der Eltern: 4 bis 8 Ziffern (Länge wählen die Eltern), bei der Einrichtung festgelegt.
  * Ohne diesen Code kann auf dem Handy keine Zeit hinzugefügt und nichts verstellt werden.
  * Schutz gegen Durchprobieren: nach 5 Fehlversuchen 15 Minuten Pause.
  */
 
 export const PARENT_MINUTE_OPTIONS = [10, 15, 30, 45, 60, 90, 120];
+/** Standard-Länge des Bildschirmcodes; die Eltern können 4 bis 8 Ziffern wählen */
 export const CODE_LENGTH = 6;
+export const CODE_LENGTH_OPTIONS = [4, 5, 6, 7, 8];
 export const MAX_FAILED_ATTEMPTS = 5;
 export const LOCKOUT_MINUTES = 15;
 
@@ -13,9 +15,11 @@ export function normalizeCode(code: string): string {
   return code.replace(/\D/g, '');
 }
 
-/** Genau 6 Ziffern, aber nicht sechsmal dieselbe Ziffer (zu leicht zu erraten) */
-export function isValidCode(code: string): boolean {
-  return /^\d{6}$/.test(code) && !/^(\d)\1{5}$/.test(code);
+/** 4 bis 8 Ziffern (bzw. genau length), aber nicht überall dieselbe Ziffer (zu leicht zu erraten) */
+export function isValidCode(code: string, length?: number): boolean {
+  if (!/^\d{4,8}$/.test(code)) return false;
+  if (length != null && code.length !== length) return false;
+  return !/^(\d)\1+$/.test(code);
 }
 
 /** Schutz gegen Durchprobieren */

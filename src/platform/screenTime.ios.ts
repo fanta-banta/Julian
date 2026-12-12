@@ -193,4 +193,14 @@ export const screenTime: ScreenTimeAdapter = {
     // iOS gibt Nutzungszeiten nicht an Apps heraus (nur über eine spezielle Report-Erweiterung).
     return null;
   },
+
+  // Minuten pro App, Einzel-Limits und Übertrag brauchen Zahlen, die iOS nicht herausgibt.
+  supportsAppDetails: false,
+  async getUsageByApp() {
+    return null;
+  },
+  async getPreviousPeriodUsedMinutes() {
+    return null;
+  },
+  async setAppLimits() {},
 };

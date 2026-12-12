@@ -21,23 +21,26 @@ export function PinPad({
   onChange,
   tone = 'light',
   disabled,
+  length = CODE_LENGTH,
 }: {
   value: string;
   onChange: (v: string) => void;
   tone?: Tone;
   disabled?: boolean;
+  /** Anzahl Ziffern des Codes */
+  length?: number;
 }) {
   const fg = tone === 'dark' ? colors.onPrimary : colors.primary;
   const keyBg = tone === 'dark' ? 'rgba(239,230,210,0.10)' : 'rgba(29,46,77,0.07)';
   const press = (k: string) => {
     if (disabled) return;
     if (k === 'del') onChange(value.slice(0, -1));
-    else if (k && value.length < CODE_LENGTH) onChange(value + k);
+    else if (k && value.length < length) onChange(value + k);
   };
   return (
     <View style={pin.wrap}>
-      <View style={pin.dots} accessibilityLabel={`${value.length} von ${CODE_LENGTH} Ziffern eingegeben`}>
-        {Array.from({ length: CODE_LENGTH }).map((_, i) => (
+      <View style={pin.dots} accessibilityLabel={`${value.length} von ${length} Ziffern eingegeben`}>
+        {Array.from({ length }).map((_, i) => (
           <View
             key={i}
             style={[pin.dot, { borderColor: fg }, i < value.length && { backgroundColor: fg }]}
@@ -115,9 +118,14 @@ export function CodeLock({
   const [code, setCode] = useState('');
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+  // Länge des gespeicherten Codes (die Eltern haben 4 bis 8 Ziffern gewählt)
+  const [length, setLength] = useState(CODE_LENGTH);
+  useEffect(() => {
+    storage.loadParentPassword().then((c) => c && setLength(normalizeCode(c).length));
+  }, []);
 
   useEffect(() => {
-    if (code.length !== CODE_LENGTH || busy) return;
+    if (code.length !== length || busy) return;
     let alive = true;
     setBusy(true);
     checkParentCode(code).then(async (r) => {
@@ -155,6 +163,7 @@ export function CodeLock({
         }}
         tone="dark"
         disabled={busy}
+        length={length}
       />
       <View style={lock.foot}>
         {demoCode ? (

@@ -43,7 +43,23 @@ export interface ScreenTimeAdapter {
   isLimitReached(plan: EnforcementPlan): Promise<boolean>;
   /** Genutzte Minuten im aktuellen Zeitraum, oder null, wenn das System das nicht verrät (iOS) */
   getUsedMinutes(plan: EnforcementPlan): Promise<number | null>;
+  /**
+   * Kann das System Minuten pro App zeigen, Einzel-Limits setzen und den Übertrag berechnen?
+   * (Android ja; iPhone gibt diese Zahlen nicht an Apps heraus.)
+   */
+  readonly supportsAppDetails: boolean;
+  /** Minuten pro App im aktuellen Zeitraum (begrenzte Apps), größte zuerst; null = nicht verfügbar */
+  getUsageByApp(plan: EnforcementPlan): Promise<AppUsage[] | null>;
+  /** Genutzte Minuten der begrenzten Apps im vorherigen Zeitraum (gestern / letzte Woche); null = unbekannt */
+  getPreviousPeriodUsedMinutes(plan: EnforcementPlan): Promise<number | null>;
+  /** Eigene Tageslimits für einzelne Apps (gelten zusätzlich zum Gesamtlimit) */
+  setAppLimits(limits: AppLimit[]): Promise<void>;
 }
+
+export type AppUsage = { id: string; label: string; minutes: number };
+
+/** Tageslimit für eine einzelne App, von den Eltern gesetzt */
+export type AppLimit = { id: string; label: string; minutes: number };
 
 export type AppPickerProps = {
   value: AppSelection | null;

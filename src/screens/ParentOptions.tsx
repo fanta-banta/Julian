@@ -1,0 +1,167 @@
+import React, { useEffect, useState } from 'react';
+import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { Dialog } from '../dialog';
+import {
+  APP_LIMIT_OPTIONS,
+  DEFAULT_PARENT_OPTIONS,
+  ParentOptions as Options,
+  removeAppLimit,
+  upsertAppLimits,
+} from '../logic/parentOptions';
+import { AppSelection, formatMinutesDe, Settings } from '../logic/rules';
+import type { Runtime } from '../platform/runtime';
+import { storage } from '../storage';
+import { Button, Card, CheckDot, Chips, colors, fonts, Screen, styles } from '../ui';
+
+/**
+ * Eltern-Bereich (nur mit Bildschirmcode erreichbar). Gilt sofort,
+ * unabhängig von der Sperrfrist der Einstellungen.
+ */
+export function ParentOptions({ runtime, settings, onClose }: { runtime: Runtime; settings: Settings; onClose: () => void }) {
+  const { adapter } = runtime;
+  const [options, setOptions] = useState<Options>(DEFAULT_PARENT_OPTIONS);
+  const [adding, setAdding] = useState(false);
+  const [pick, setPick] = useState<AppSelection | null>(null);
+  const [minutes, setMinutes] = useState(30);
+  const [saving, setSaving] = useState(false);
+  const weekly = settings.mode === 'weekly';
+  const name = settings.childName?.trim() || 'dein Kind';
+  const supported = adapter.supportsAppDetails;
+
+  useEffect(() => {
+    storage.loadParentOptions().then(setOptions);
+  }, []);
+
+  const save = async (next: Options) => {
+    setSaving(true);
+    try {
+      await storage.saveParentOptions(next);
+      await adapter.setAppLimits(next.appLimits);
+      setOptions(next);
+      return true;
+    } catch (e: any) {
+      Dialog.alert('Das hat nicht geklappt', String(e?.message ?? e));
+      return false;
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  if (adding) {
+    const ids = pick?.packages ?? [];
+    const labels = pick?.labels ?? ids;
+    return (
+      <Screen
+        eyebrow="Eltern-Bereich"
+        title="Limit für einzelne Apps"
+        subtitle="Wähle eine oder mehrere Apps. Das Limit gilt jeden Tag, zusätzlich zur gemeinsamen Zeit."
+        scrollable={runtime.pickerScrollable}
+        footer={
+          <>
+            <Text style={local.pickTitle}>Wie lange pro Tag?</Text>
+            <Chips options={APP_LIMIT_OPTIONS} value={minutes} onChange={setMinutes} format={(m) => formatMinutesDe(m)} />
+            <Button
+              label={ids.length ? `Limit speichern (${ids.length} ${ids.length === 1 ? 'App' : 'Apps'})` : 'Limit speichern'}
+              disabled={ids.length === 0}
+              loading={saving}
+              onPress={async () => {
+                const apps = ids.map((id, i) => ({ id, label: labels[i] ?? id }));
+                if (await save({ ...options, appLimits: upsertAppLimits(options.appLimits, apps, minutes) })) {
+                  setAdding(false);
+                  setPick(null);
+                }
+              }}
+            />
+            <Button label="Abbrechen" variant="ghost" onPress={() => setAdding(false)} />
+          </>
+        }
+      >
+        <runtime.Picker kind="limited" value={pick} onChange={setPick} />
+      </Screen>
+    );
+  }
+
+  return (
+    <Screen
+      eyebrow="Eltern-Bereich"
+      title="Für Eltern"
+      subtitle="Diese Optionen kannst du jederzeit mit deinem Bildschirmcode ändern, auch während der Sperrfrist."
+      footer={<Button label="Fertig" onPress={onClose} />}
+    >
+      <Card>
+        <Text style={local.cardTitle}>Zeit sparen</Text>
+        <Pressable
+          style={local.toggle}
+          accessibilityRole="switch"
+          accessibilityLabel="Ungenutzte Zeit übertragen"
+          accessibilityState={{ checked: options.rollover, disabled: !supported || saving }}
+          disabled={!supported || saving}
+          onPress={() => save({ ...options, rollover: !options.rollover })}
+        >
+          <CheckDot on={options.rollover} />
+          <Text style={[styles.text, local.toggleText]}>
+            Ungenutzte Zeit {weekly ? 'auf die nächste Woche' : 'auf den nächsten Tag'} übertragen
+          </Text>
+        </Pressable>
+        <Text style={[styles.muted, local.note]}>
+          {supported
+            ? `Nutzt ${name} ${weekly ? 'in einer Woche' : 'an einem Tag'} nicht die ganze Zeit, kommt der Rest ${weekly ? 'in der nächsten Woche' : 'am nächsten Tag'} auf das Zeit-Konto. Höchstens ein ganzes ${weekly ? 'Wochenguthaben' : 'Tageslimit'}, damit sich nichts unbegrenzt ansammelt.`
+            : 'Auf dem iPhone gibt Apple die genutzten Minuten nicht an Apps weiter. Deshalb lässt sich die gesparte Zeit dort nicht berechnen.'}
+        </Text>
+      </Card>
+
+      <Card>
+        <Text style={local.cardTitle}>Limits für einzelne Apps</Text>
+        <Text style={[styles.muted, local.note]}>
+          {supported
+            ? 'Eigene Tageslimits für bestimmte Apps, unabhängig von der gemeinsamen Zeit. Ist das Limit erreicht, wird nur diese App gesperrt.'
+            : 'Auf dem iPhone sind Einzel-Limits in dieser Version noch nicht möglich. Du kannst sie in den iPhone-Einstellungen unter Bildschirmzeit festlegen.'}
+        </Text>
+        {options.appLimits.length === 0 ? (
+          supported && <Text style={[styles.muted, local.empty]}>Noch keine Einzel-Limits.</Text>
+        ) : (
+          options.appLimits.map((l) => (
+            <View key={l.id} style={local.row}>
+              <View style={local.rowMain}>
+                <Text style={local.rowLabel} numberOfLines={1}>
+                  {l.label}
+                </Text>
+                <Text style={styles.muted}>{formatMinutesDe(l.minutes)} pro Tag</Text>
+              </View>
+              <Pressable
+                accessibilityRole="button"
+                accessibilityLabel={`Limit für ${l.label} entfernen`}
+                onPress={() => save({ ...options, appLimits: removeAppLimit(options.appLimits, l.id) })}
+                style={local.remove}
+              >
+                <Text style={local.removeText}>Entfernen</Text>
+              </Pressable>
+            </View>
+          ))
+        )}
+        {supported && <Button label="App-Limit hinzufügen" variant="secondary" onPress={() => setAdding(true)} />}
+      </Card>
+    </Screen>
+  );
+}
+
+const local = StyleSheet.create({
+  cardTitle: { fontFamily: fonts.display, fontSize: 22, color: colors.text, marginBottom: 8 },
+  toggle: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 6 },
+  toggleText: { flex: 1 },
+  note: { marginTop: 8, marginBottom: 12 },
+  empty: { marginBottom: 14 },
+  pickTitle: { fontFamily: fonts.medium, color: colors.text, fontSize: 14 },
+  row: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 12,
+    paddingVertical: 10,
+    borderBottomWidth: StyleSheet.hairlineWidth,
+    borderBottomColor: colors.line,
+  },
+  rowMain: { flex: 1 },
+  rowLabel: { fontFamily: fonts.medium, color: colors.text, fontSize: 15 },
+  remove: { paddingVertical: 6, paddingHorizontal: 10 },
+  removeText: { fontFamily: fonts.medium, color: colors.danger, fontSize: 14 },
+});

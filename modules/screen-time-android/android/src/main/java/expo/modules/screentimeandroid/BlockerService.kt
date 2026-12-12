@@ -20,6 +20,8 @@ import android.provider.Settings
 class BlockerService : Service() {
   private val handler = Handler(Looper.getMainLooper())
   private lateinit var tracker: UsageTracker
+  /** Zählt immer ab heute 00:00, für die Einzel-Limits pro App */
+  private lateinit var dayTracker: UsageTracker
   private var lastBlockLaunch = 0L
   private var lastNotificationUpdate = 0L
   private var lastNotificationText = ""
@@ -38,6 +40,7 @@ class BlockerService : Service() {
   override fun onCreate() {
     super.onCreate()
     tracker = UsageTracker(applicationContext)
+    dayTracker = UsageTracker(applicationContext)
   }
 
   override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
@@ -55,26 +58,41 @@ class BlockerService : Service() {
   override fun onBind(intent: Intent?): IBinder? = null
 
   private fun check() {
-    val rules = RulesStore.load(this) ?: return
+    val rules = RulesStore.load(this)
+    val appLimits = RulesStore.loadAppLimits(this)
+    if (rules == null && appLimits.isEmpty()) return
     if (!UsageTracker.hasUsageAccess(this)) {
       updateNotification("Nutzungszugriff fehlt – bitte Keine Zeit öffnen")
       return
     }
     val now = System.currentTimeMillis()
-    tracker.update(rules.periodStartMillis(), now)
-    val used = tracker.usedMillis(rules.packages, now)
-    val allowed = rules.allowedMillis()
-    val periodLabel = if (rules.period == "week") "diese Woche" else "heute"
+    var block = false
 
-    val usedMin = used / 60_000L
-    val allowedMin = allowed / 60_000L
-    updateNotification(
-      if (used >= allowed) "Zeit für $periodLabel aufgebraucht ($allowedMin Min.)"
-      else "Genutzt $periodLabel: $usedMin von $allowedMin Min."
-    )
+    // 1. Gesamtlimit der begrenzten Apps (inkl. Tickets, Eltern-Zeit, Übertrag)
+    if (rules != null) {
+      tracker.update(rules.periodStartMillis(), now)
+      val used = tracker.usedMillis(rules.packages, now)
+      val allowed = rules.allowedMillis()
+      val periodLabel = if (rules.period == "week") "diese Woche" else "heute"
+      val usedMin = used / 60_000L
+      val allowedMin = allowed / 60_000L
+      updateNotification(
+        if (used >= allowed) "Zeit für $periodLabel aufgebraucht ($allowedMin Min.)"
+        else "Genutzt $periodLabel: $usedMin von $allowedMin Min."
+      )
+      val fg = tracker.foregroundPackage()
+      if (fg != null && fg in rules.packages && used >= allowed) block = true
+    }
 
-    val fg = tracker.foregroundPackage() ?: return
-    if (fg !in rules.packages || used < allowed) return
+    // 2. Eigene Tageslimits für einzelne Apps (von den Eltern)
+    if (!block && appLimits.isNotEmpty()) {
+      dayTracker.update(RulesStore.startOfPeriodMillis("day"), now)
+      val fg = dayTracker.foregroundPackage()
+      val limit = if (fg != null) appLimits[fg] else null
+      if (fg != null && limit != null && dayTracker.usedMillis(setOf(fg), now) >= limit * 60_000L) block = true
+    }
+
+    if (!block) return
     if (now - lastBlockLaunch < BLOCK_DEBOUNCE_MS) return
     lastBlockLaunch = now
     showBlockScreen()

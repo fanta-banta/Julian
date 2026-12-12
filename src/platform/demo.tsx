@@ -13,7 +13,12 @@ import type { ScreenTimeAdapter } from './types';
 export const DEMO_CODE = '123456';
 export const DEMO_PARENT_EMAIL = 'mama@beispiel.de';
 export const DEMO_CHILD_NAME = 'Lena';
-export const DEMO_SELECTION: AppSelection = { count: 2, packages: ['Instagram', 'TikTok'], summary: 'Instagram, TikTok' };
+export const DEMO_SELECTION: AppSelection = {
+  count: 2,
+  packages: ['Instagram', 'TikTok'],
+  labels: ['Instagram', 'TikTok'],
+  summary: 'Instagram, TikTok',
+};
 
 const SAMPLE_APPS = ['Instagram', 'TikTok', 'YouTube', 'Snapchat', 'WhatsApp', 'Netflix', 'Spiele', 'Browser'];
 
@@ -32,10 +37,35 @@ export const demoScreenTime: ScreenTimeAdapter = {
   applyRules: async () => {},
   ensureRunning: async () => {},
   grantBonus: async () => {},
-  // In der Vorschau gilt die Zeit als aufgebraucht, damit man Tickets und Notfallknopf ausprobieren kann.
-  isLimitReached: async () => true,
-  getUsedMinutes: async () => null,
+  // In der Vorschau ist die eigene Zeit schon verbraucht, damit man Tickets und Notfallknopf ausprobieren kann.
+  // Zusatzzeit (Ticket, Eltern) liegt danach auf dem Zeit-Konto, bis eine App geöffnet wird.
+  isLimitReached: async (plan) => plan.bonusMinutes <= 0,
+  getUsedMinutes: async (plan) => plan.limitMinutes,
+  supportsAppDetails: true,
+  async getUsageByApp(plan) {
+    // Beispiel: die Zeit verteilt sich auf die gewählten Apps
+    const names = plan.selection.labels ?? plan.selection.packages ?? [];
+    const exempt = new Set(plan.exceptions?.packages ?? []);
+    const apps = (plan.selection.packages ?? []).map((id, i) => ({ id, label: names[i] ?? id })).filter((a) => !exempt.has(a.id));
+    if (apps.length === 0) return [];
+    // Apps, die nur ein eigenes Eltern-Limit haben: kleine Beispielwerte
+    if (!plan.selection.summary) return apps.map((a, i) => ({ ...a, minutes: 12 + ((i * 7) % 20) }));
+    const weights = [0.55, 0.3, 0.1, 0.05];
+    let rest = plan.limitMinutes;
+    return apps
+      .map((a, i) => {
+        const m = i === apps.length - 1 ? rest : Math.round(plan.limitMinutes * (weights[i] ?? 0.05));
+        rest -= m;
+        return { ...a, minutes: Math.max(0, m) };
+      })
+      .sort((a, b) => b.minutes - a.minutes);
+  },
+  getPreviousPeriodUsedMinutes: async () => null,
+  setAppLimits: async () => {},
 };
+
+/** Beispiel-Nutzung für Apps, die nicht begrenzt sind (für Einzel-Limits in der Vorschau) */
+export const DEMO_ALL_APPS = SAMPLE_APPS;
 
 export function DemoAppPicker({ value, onChange }: AppPickerProps) {
   const selected = new Set(value?.packages ?? []);
@@ -44,7 +74,7 @@ export function DemoAppPicker({ value, onChange }: AppPickerProps) {
     if (next.has(name)) next.delete(name);
     else next.add(name);
     const list = SAMPLE_APPS.filter((a) => next.has(a));
-    const selection: AppSelection = { count: list.length, packages: list, summary: list.join(', ') };
+    const selection: AppSelection = { count: list.length, packages: list, labels: list, summary: list.join(', ') };
     onChange(selection);
   };
   return (

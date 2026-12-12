@@ -32,6 +32,7 @@ object RulesStore {
   private const val KEY_BONUS_DATE = "bonusPeriodKey"
   private const val KEY_BONUS_MINUTES = "bonusMinutes"
   private const val KEY_ENABLED = "enabled"
+  private const val KEY_APP_LIMITS = "appLimits"
 
   private fun prefs(context: Context) =
     context.applicationContext.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
@@ -71,6 +72,24 @@ object RulesStore {
       .putString(KEY_BONUS_DATE, periodKey)
       .putInt(KEY_BONUS_MINUTES, bonusMinutes)
       .apply()
+  }
+
+  /** Eigene Tageslimits pro App (Paket -> Minuten), von den Eltern gesetzt */
+  fun saveAppLimits(context: Context, packages: List<String>, minutes: List<Int>) {
+    val entries = packages.zip(minutes).filter { it.second > 0 }.map { "${it.first}|${it.second}" }.toSet()
+    prefs(context).edit().putStringSet(KEY_APP_LIMITS, entries).apply()
+  }
+
+  fun loadAppLimits(context: Context): Map<String, Int> {
+    val raw = prefs(context).getStringSet(KEY_APP_LIMITS, null) ?: return emptyMap()
+    val out = HashMap<String, Int>()
+    for (entry in raw) {
+      val i = entry.lastIndexOf('|')
+      if (i <= 0) continue
+      val min = entry.substring(i + 1).toIntOrNull() ?: continue
+      if (min > 0) out[entry.substring(0, i)] = min
+    }
+    return out
   }
 
   fun setEnabled(context: Context, enabled: Boolean) {

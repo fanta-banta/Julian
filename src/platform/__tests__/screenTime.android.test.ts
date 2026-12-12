@@ -13,11 +13,17 @@ jest.mock('../../../modules/screen-time-android', () => ({
     setBonus: jest.fn(),
     startEnforcement: jest.fn(),
     stopEnforcement: jest.fn(),
+    getUsageByApp: jest.fn(async () => [
+      { packageName: 'com.a', label: 'a-system', minutes: 5 },
+      { packageName: 'com.c', label: 'C-System', minutes: 20 },
+    ]),
+    getUsedMinutesBetween: jest.fn(async () => 33),
+    setAppLimits: jest.fn(),
   },
 }));
 
 import { periodKey } from '../../logic/rules';
-import { screenTime } from '../screenTime.android';
+import { previousPeriod, screenTime } from '../screenTime.android';
 import type { EnforcementPlan } from '../types';
 
 const mockNative = (require('../../../modules/screen-time-android') as { default: any }).default;
@@ -61,5 +67,25 @@ describe('Android', () => {
     ]);
     await screenTime.requestPermission('overlay');
     expect(mockNative.openOverlaySettings).toHaveBeenCalled();
+  });
+
+  test('Zeit pro App, gestern und Einzel-Limits', async () => {
+    const p = { ...plan, selection: { ...plan.selection, labels: ['A', 'B', 'C'] } };
+    expect(await screenTime.getUsageByApp(p)).toEqual([
+      { id: 'com.c', label: 'C', minutes: 20 },
+      { id: 'com.a', label: 'A', minutes: 5 },
+    ]);
+    expect(mockNative.getUsageByApp).toHaveBeenCalledWith(['com.a', 'com.c'], 'day');
+    expect(await screenTime.getPreviousPeriodUsedMinutes(plan)).toBe(33);
+    const [, start, end] = mockNative.getUsedMinutesBetween.mock.calls[0] as [string[], number, number];
+    expect(end - start).toBeGreaterThan(22 * 3600000);
+    await screenTime.setAppLimits([{ id: 'com.x', label: 'X', minutes: 30 }]);
+    expect(mockNative.setAppLimits).toHaveBeenCalledWith(['com.x'], [30]);
+  });
+
+  test('vorheriger Zeitraum: gestern bzw. letzte Woche', () => {
+    const now = new Date(2026, 11, 16, 15); // Mittwoch
+    expect(previousPeriod({ mode: 'daily' }, now)).toEqual({ start: new Date(2026, 11, 15), end: new Date(2026, 11, 16) });
+    expect(previousPeriod({ mode: 'weekly' }, now)).toEqual({ start: new Date(2026, 11, 7), end: new Date(2026, 11, 14) });
   });
 });

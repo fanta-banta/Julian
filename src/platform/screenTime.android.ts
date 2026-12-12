@@ -1,6 +1,6 @@
 import ScreenTimeAndroid from '../../modules/screen-time-android';
-import { limitedPackages, periodKey } from '../logic/rules';
-import type { EnforcementPlan, ScreenTimeAdapter } from './types';
+import { limitedPackages, periodKey, startOfWeek } from '../logic/rules';
+import type { AppLimit, EnforcementPlan, ScreenTimeAdapter } from './types';
 
 const native = ScreenTimeAndroid;
 
@@ -66,4 +66,48 @@ export const screenTime: ScreenTimeAdapter = {
     const used = await native.getUsedMinutes(limitedPackages(plan.selection, plan.exceptions), period(plan));
     return used < 0 ? null : used;
   },
+
+  supportsAppDetails: true,
+
+  async getUsageByApp(plan) {
+    if (!native || !native.hasUsageAccess()) return null;
+    const list = await native.getUsageByApp(limitedPackages(plan.selection, plan.exceptions), period(plan));
+    // Namen aus der Auswahl bevorzugen (dort stehen sie so, wie das Kind sie kennt)
+    const names = new Map((plan.selection.packages ?? []).map((p, i) => [p, plan.selection.labels?.[i]]));
+    return list
+      .map((a) => ({ id: a.packageName, label: names.get(a.packageName) ?? a.label, minutes: a.minutes }))
+      .sort((a, b) => b.minutes - a.minutes);
+  },
+
+  async getPreviousPeriodUsedMinutes(plan) {
+    if (!native) return null;
+    const { start, end } = previousPeriod(plan, new Date());
+    const used = await native.getUsedMinutesBetween(
+      limitedPackages(plan.selection, plan.exceptions),
+      start.getTime(),
+      end.getTime(),
+    );
+    return used < 0 ? null : used;
+  },
+
+  async setAppLimits(limits: AppLimit[]) {
+    if (!native) return;
+    native.setAppLimits(
+      limits.map((l) => l.id),
+      limits.map((l) => l.minutes),
+    );
+    native.startEnforcement();
+  },
 };
+
+/** Beginn und Ende des vorherigen Zeitraums (gestern bzw. letzte Woche, lokale Zeit) */
+export function previousPeriod(plan: Pick<EnforcementPlan, 'mode'>, now: Date): { start: Date; end: Date } {
+  if (plan.mode === 'weekly') {
+    const end = startOfWeek(now);
+    const start = new Date(end.getFullYear(), end.getMonth(), end.getDate() - 7);
+    return { start, end };
+  }
+  const end = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+  const start = new Date(now.getFullYear(), now.getMonth(), now.getDate() - 1);
+  return { start, end };
+}

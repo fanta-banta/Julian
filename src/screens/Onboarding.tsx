@@ -1,6 +1,6 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import { AppState, Pressable, StyleSheet, Text, View } from 'react-native';
-import { CODE_LENGTH, isValidCode } from '../logic/parentCode';
+import { CODE_LENGTH, CODE_LENGTH_OPTIONS, isValidCode } from '../logic/parentCode';
 import {
   AppSelection,
   bonusMinutesForPeriod,
@@ -26,8 +26,8 @@ import type { PermissionStep } from '../platform/types';
 import { Button, Card, CheckDot, Chips, colors, Field, fonts, Screen, styles, TicketIcons, WarningBox } from '../ui';
 import { Dialog } from '../dialog';
 
-type Step = 'permissions' | 'parent' | 'mode' | 'apps' | 'exceptions' | 'limit' | 'tickets' | 'confirm';
-const ORDER: Step[] = ['permissions', 'parent', 'mode', 'apps', 'exceptions', 'limit', 'tickets', 'confirm'];
+type Step = 'name' | 'permissions' | 'parent' | 'mode' | 'apps' | 'exceptions' | 'limit' | 'tickets' | 'confirm';
+const ORDER: Step[] = ['name', 'permissions', 'parent', 'mode', 'apps', 'exceptions', 'limit', 'tickets', 'confirm'];
 
 const periodWord = (mode: Mode) => (mode === 'weekly' ? 'pro Woche' : 'pro Tag');
 
@@ -41,7 +41,7 @@ export function Onboarding({
   initial?: Settings | null;
   onDone: (settings: Settings, parentCode: string) => Promise<void> | void;
 }) {
-  const [step, setStep] = useState<Step>('permissions');
+  const [step, setStep] = useState<Step>('name');
   // In der Vorschau ist alles vorausgefüllt, damit man ohne Eingaben durchklicken kann.
   const demo = runtime.demo;
   const [code, setCode] = useState(demo ? DEMO_CODE : '');
@@ -66,12 +66,32 @@ export function Onboarding({
   };
 
   switch (step) {
+    case 'name':
+      return (
+        <Screen
+          {...common}
+          eyebrow="Willkommen"
+          title="Wie heißt du?"
+          subtitle="Dein Name oder ein Spitzname. So spricht dich die App an."
+          footer={<Button label="Weiter" onPress={next} disabled={childName.trim().length === 0} />}
+        >
+          <Field
+            label="Dein Name oder Spitzname"
+            value={childName}
+            onChangeText={setChildName}
+            autoCapitalize="words"
+            autoCorrect={false}
+            maxLength={40}
+            placeholder="z. B. Lena oder Lenchen"
+          />
+        </Screen>
+      );
+
     case 'permissions':
       return <PermissionsStep {...common} runtime={runtime} onNext={next} />;
 
     case 'parent': {
       const emailOk = isValidEmail(parentEmail);
-      const nameOk = childName.trim().length > 0;
       return (
         <Screen
           {...common}
@@ -83,19 +103,11 @@ export function Onboarding({
           }
           footer={
             <>
-              <Button label="Weiter" onPress={next} disabled={!isValidCode(code) || !emailOk || !nameOk} />
+              <Button label="Weiter" onPress={next} disabled={!isValidCode(code) || !emailOk} />
               {backButton}
             </>
           }
         >
-          <Field
-            label="Vorname des Kindes"
-            hint="Steht in der E-Mail, wenn um mehr Zeit gebeten wird."
-            value={childName}
-            onChangeText={setChildName}
-            autoCapitalize="words"
-            maxLength={40}
-          />
           <Field
             label="E-Mail eines Elternteils"
             hint="Hierhin kommt die Bitte um mehr Zeit. Ihr könnt sie von überall beantworten."
@@ -392,14 +404,15 @@ function SetCode({ value, onChange }: { value: string; onChange: (c: string) => 
   const [first, setFirst] = useState('');
   const [entry, setEntry] = useState('');
   const [error, setError] = useState<string | null>(null);
+  const [length, setLength] = useState(isValidCode(value) ? value.length : CODE_LENGTH);
 
   const type = (v: string) => {
     setError(null);
     setEntry(v);
-    if (v.length < CODE_LENGTH) return;
+    if (v.length < length) return;
     if (stage === 'enter') {
-      if (!isValidCode(v)) {
-        setError('Bitte nicht sechsmal dieselbe Ziffer verwenden.');
+      if (!isValidCode(v, length)) {
+        setError('Bitte nicht überall dieselbe Ziffer verwenden.');
         setEntry('');
         return;
       }
@@ -439,9 +452,24 @@ function SetCode({ value, onChange }: { value: string; onChange: (c: string) => 
 
   return (
     <View>
-      <Text style={local.codeLabel}>{stage === 'enter' ? `${CODE_LENGTH}-stelligen Code eingeben` : 'Code wiederholen'}</Text>
+      {stage === 'enter' && (
+        <>
+          <Text style={local.pickTitle}>Wie viele Ziffern soll der Code haben?</Text>
+          <Chips
+            options={CODE_LENGTH_OPTIONS}
+            value={length}
+            onChange={(n) => {
+              setLength(n);
+              setEntry('');
+              setError(null);
+            }}
+            format={(n) => `${n} Ziffern`}
+          />
+        </>
+      )}
+      <Text style={local.codeLabel}>{stage === 'enter' ? `${length}-stelligen Code eingeben` : 'Code wiederholen'}</Text>
       <Text style={[local.codeError, !error && { opacity: 0 }]}>{error ?? ' '}</Text>
-      <PinPad value={entry} onChange={type} />
+      <PinPad value={entry} onChange={type} length={length} />
     </View>
   );
 }

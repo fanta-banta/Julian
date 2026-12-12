@@ -75,6 +75,40 @@ class ScreenTimeAndroidModule : Module() {
       }
     }
 
+    AsyncFunction("getUsageByApp") { packages: List<String>, period: String ->
+      if (!UsageTracker.hasUsageAccess(context)) {
+        emptyList<Map<String, Any>>()
+      } else {
+        val tracker = UsageTracker(context)
+        val now = System.currentTimeMillis()
+        tracker.update(RulesStore.startOfPeriodMillis(period), now)
+        val pm = context.packageManager
+        packages.distinct().map { pkg ->
+          mapOf(
+            "packageName" to pkg,
+            "label" to labelFor(pm, pkg),
+            "minutes" to tracker.usedMillis(setOf(pkg), now) / 60_000.0
+          )
+        }.sortedByDescending { it["minutes"] as Double }
+      }
+    }
+
+    AsyncFunction("getUsedMinutesBetween") { packages: List<String>, startMillis: Double, endMillis: Double ->
+      if (UsageTracker.hasUsageAccess(context)) {
+        val tracker = UsageTracker(context)
+        val end = endMillis.toLong()
+        tracker.update(startMillis.toLong(), end)
+        // Sitzungen, die am Ende noch offen waren, zählen bis zum Ende des Zeitraums
+        tracker.usedMillis(packages.toSet(), end) / 60_000.0
+      } else {
+        -1.0
+      }
+    }
+
+    Function("setAppLimits") { packages: List<String>, minutes: List<Int> ->
+      RulesStore.saveAppLimits(context, packages, minutes)
+    }
+
     Function("setRules") { packages: List<String>, limitMinutes: Int, period: String ->
       RulesStore.saveRules(context, packages, limitMinutes, period)
     }
@@ -100,6 +134,13 @@ class ScreenTimeAndroidModule : Module() {
       context.startActivity(intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
     }
   }
+
+  private fun labelFor(pm: PackageManager, pkg: String): String =
+    try {
+      pm.getApplicationLabel(pm.getApplicationInfo(pkg, 0)).toString()
+    } catch (t: Throwable) {
+      pkg
+    }
 
   private fun iconToDataUri(drawable: Drawable?): String? {
     if (drawable == null) return null

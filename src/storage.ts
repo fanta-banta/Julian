@@ -2,6 +2,7 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 import * as SecureStoreNative from 'expo-secure-store';
 import { Platform } from 'react-native';
 import type { AttemptState } from './logic/parentCode';
+import { normalizeParentOptions, type ParentOptions, type PeriodLog } from './logic/parentOptions';
 import type { CreditState, Settings, TicketState } from './logic/rules';
 
 const KEYS = {
@@ -12,6 +13,8 @@ const KEYS = {
   intro: 'keinezeit:intro:v1',
   device: 'keinezeit:device:v1',
   applied: 'keinezeit:applied:v1',
+  parentOptions: 'keinezeit:parentOptions:v1',
+  periodLog: 'keinezeit:periodLog:v1',
 };
 /** Eltern-Passwort liegt im sicheren Speicher (Keychain / Keystore) */
 const PASSWORD_KEY = 'keinezeit.parentPassword';
@@ -64,6 +67,10 @@ export const storage = {
   /** Schon gutgeschriebene Eltern-Antworten (damit nichts doppelt zählt) */
   loadAppliedIds: async () => (await readJson<string[]>(KEYS.applied)) ?? [],
   saveAppliedIds: (ids: string[]) => writeJson(KEYS.applied, ids.slice(-100)),
+  loadParentOptions: async () => normalizeParentOptions(await readJson<ParentOptions>(KEYS.parentOptions)),
+  saveParentOptions: (o: ParentOptions) => writeJson(KEYS.parentOptions, o),
+  loadPeriodLog: () => readJson<PeriodLog>(KEYS.periodLog),
+  savePeriodLog: (l: PeriodLog) => writeJson(KEYS.periodLog, l),
   /** Nur für den Vorschau-Modus */
   async clearAll() {
     await AsyncStorage.multiRemove(Object.values(KEYS));

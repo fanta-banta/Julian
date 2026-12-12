@@ -1,6 +1,9 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import { AppState, StyleSheet, Text, View } from 'react-native';
 import {
+  bonusMinutesThisWeek,
+  bonusMinutesToday,
+  carryMinutes,
   creditMinutes,
   CreditState,
   formatDayDe,
@@ -14,14 +17,19 @@ import {
   TicketState,
   ticketsLeft,
 } from '../logic/rules';
+import type { AppLimit } from '../platform/types';
 import { DEMO_CODE } from '../platform/demo';
+import type { AppUsage } from '../platform/types';
+import { Robot, robotMessage } from '../robot';
 import { CodeLock } from '../pin';
 import type { Runtime } from '../platform/runtime';
 import { storage } from '../storage';
 import { Button, Card, colors, fonts, Screen, styles, TicketIcons, WarningBox } from '../ui';
 import { Dialog } from '../dialog';
 import { makePlan } from './plan';
+import { ParentOptions } from './ParentOptions';
 import { syncRemote } from './remoteSync';
+import { updatePeriod } from './rollover';
 
 const REFRESH_MS = 30_000;
 
@@ -45,7 +53,9 @@ export function Dashboard({
   const [limitReached, setLimitReached] = useState(false);
   const [missingPermission, setMissingPermission] = useState(false);
   const [redeeming, setRedeeming] = useState(false);
-  const [askCode, setAskCode] = useState(false);
+  const [view, setView] = useState<'main' | 'codeSettings' | 'codeParent' | 'parent'>('main');
+  const [usage, setUsage] = useState<AppUsage[] | null>(null);
+  const [appLimits, setAppLimits] = useState<AppLimit[]>([]);
   const [remoteInfo, setRemoteInfo] = useState<{ pending: boolean; waiting: number }>({ pending: false, waiting: 0 });
 
   const { adapter } = runtime;
@@ -54,6 +64,14 @@ export function Dashboard({
   const refresh = useCallback(async () => {
     const current = new Date();
     setNow(current);
+    try {
+      // Neuer Tag / neue Woche: evtl. gesparte Zeit gutschreiben
+      await updatePeriod(adapter, settings, current);
+    } catch {
+      // nächster Versuch beim nächsten Aktualisieren
+    }
+    const options = await storage.loadParentOptions();
+    setAppLimits(options.appLimits);
     const t = normalizeTickets(await storage.loadTickets(), current);
     const c = await storage.loadCredits();
     setTickets(t);
@@ -68,6 +86,7 @@ export function Dashboard({
       setUsedMinutes(used);
       setLimitReached(reached);
       setMissingPermission(perms.some((p) => !p.granted));
+      setUsage(await loadUsage(adapter, plan, options.appLimits));
     } catch {
       // Anzeige bleibt beim letzten Stand
     }
@@ -129,6 +148,8 @@ export function Dashboard({
   const plan = makePlan(settings, tickets, credits, now);
   const allowed = plan.limitMinutes + plan.bonusMinutes;
   const fromParents = creditMinutes(settings.mode, credits, now);
+  const carry = carryMinutes(settings.mode, credits, now);
+  const fromTickets = weekly ? bonusMinutesThisWeek(tickets, now) : bonusMinutesToday(tickets, now);
   const tcfg = ticketConfig(settings);
   const left = ticketsLeft(tickets, now, tcfg.perWeek);
   const locked = isLocked(settings, now);
@@ -178,26 +199,65 @@ export function Dashboard({
   const progress = usedMinutes != null ? Math.min(1, usedMinutes / allowed) : limitReached ? 1 : null;
   const remaining = usedMinutes != null ? Math.max(0, allowed - usedMinutes) : null;
 
-  if (askCode) {
+  // Zeit-Konto: Zusatzminuten (Tickets, Eltern, gespart). Sie laufen erst, wenn die eigene Zeit verbraucht ist,
+  // und nur, solange eine begrenzte App offen ist.
+  const konto = remaining != null ? Math.min(plan.bonusMinutes, remaining) : plan.bonusMinutes;
+  const message = robotMessage({
+    name: settings.childName ?? '',
+    weekly,
+    limitReached,
+    remaining,
+    konto,
+    ticketsLeft: left,
+    carry,
+    allowed,
+  });
+
+  if (view === 'codeSettings' || view === 'codeParent') {
+    const forSettings = view === 'codeSettings';
     return (
       <CodeLock
-        title="Einstellungen ändern"
-        subtitle="Nur ein Elternteil kann die Einstellungen ändern."
+        title={forSettings ? 'Einstellungen ändern' : 'Eltern-Bereich'}
+        subtitle={
+          forSettings
+            ? 'Nur ein Elternteil kann die Einstellungen ändern.'
+            : 'Zeit sparen und Limits für einzelne Apps, nur mit dem Bildschirmcode.'
+        }
         demoCode={runtime.demo ? DEMO_CODE : undefined}
         onVerified={() => {
-          setAskCode(false);
-          onChangeSettings();
+          if (forSettings) {
+            setView('main');
+            onChangeSettings();
+          } else setView('parent');
         }}
-        onCancel={() => setAskCode(false)}
+        onCancel={() => setView('main')}
       />
     );
   }
+
+  if (view === 'parent') {
+    return (
+      <ParentOptions
+        runtime={runtime}
+        settings={settings}
+        onClose={() => {
+          setView('main');
+          refresh();
+        }}
+      />
+    );
+  }
+
+  const limitFor = (id: string) => appLimits.find((l) => l.id === id)?.minutes;
+  const maxUsage = Math.max(1, ...(usage ?? []).map((u) => u.minutes));
 
   return (
     <Screen
       eyebrow={runtime.demo ? 'Vorschau, es wird nichts gesperrt' : undefined}
       title={weekly ? 'Diese Woche' : 'Heute'}
     >
+      <Robot message={message} />
+
       {missingPermission && (
         <WarningBox title="Berechtigung fehlt">
           Ohne Berechtigung kann Keine Zeit deine Apps nicht sperren. Bitte erlaube den Zugriff wieder in den
@@ -215,13 +275,11 @@ export function Dashboard({
         <View style={local.heroBar}>
           {progress != null && <View style={[local.heroFill, { width: `${Math.round(progress * 100)}%` }]} />}
         </View>
-        <View style={local.heroMeta}>
-          <Text style={local.heroMetaText}>
-            {usedMinutes != null ? `${formatMinutesDe(usedMinutes)} genutzt` : weekly ? 'Wochenguthaben' : 'Tageslimit'}
-          </Text>
-          <Text style={local.heroMetaText}>{formatMinutesDe(allowed)} gesamt</Text>
+        <View style={local.stats}>
+          <Stat label="Verbraucht" value={usedMinutes != null ? formatMinutesDe(usedMinutes) : '–'} />
+          <Stat label="Zeit-Konto" value={formatMinutesDe(konto)} />
+          <Stat label="Gesamt" value={formatMinutesDe(allowed)} />
         </View>
-        {fromParents > 0 && <Text style={local.heroNote}>Davon von deinen Eltern: {formatMinutesDe(fromParents)}</Text>}
         <Text style={local.heroNote}>
           {limitReached
             ? weekly
@@ -250,6 +308,62 @@ export function Dashboard({
           disabled={left < 1 || !limitReached}
           loading={redeeming}
         />
+      </Card>
+
+      <Card>
+        <View style={local.cardHead}>
+          <Text style={local.cardTitle}>Zeit-Konto</Text>
+          <Text style={styles.muted}>{formatMinutesDe(konto)} übrig</Text>
+        </View>
+        {[
+          ['Aus Tickets', fromTickets],
+          ['Von deinen Eltern', fromParents],
+          [weekly ? 'Gespart aus der letzten Woche' : 'Gespart von gestern', carry],
+        ]
+          .filter(([, m]) => (m as number) > 0)
+          .map(([k, m]) => (
+            <View key={k as string} style={local.row}>
+              <Text style={styles.muted}>{k}</Text>
+              <Text style={local.rowValue}>+{formatMinutesDe(m as number)}</Text>
+            </View>
+          ))}
+        <Text style={[styles.muted, local.status]}>
+          {plan.bonusMinutes > 0
+            ? 'Die Zeit auf deinem Konto läuft nur, solange eine begrenzte App offen ist. Schließt du die App, wird sie angehalten.'
+            : 'Noch leer. Löst du ein Ticket ein, landen die Minuten hier. Sie laufen erst, wenn du eine begrenzte App öffnest, und halten an, sobald du sie schließt.'}
+        </Text>
+      </Card>
+
+      <Card>
+        <Text style={local.cardTitle}>Zeit pro App</Text>
+        {usage == null ? (
+          <Text style={[styles.muted, local.status]}>
+            Auf dem iPhone zeigt Apple die Minuten pro App nur in den Einstellungen unter Bildschirmzeit. Keine Zeit
+            sperrt trotzdem pünktlich.
+          </Text>
+        ) : usage.length === 0 ? (
+          <Text style={[styles.muted, local.status]}>Noch keine Nutzung {weekly ? 'diese Woche' : 'heute'}.</Text>
+        ) : (
+          <View style={local.usageList}>
+            {usage.map((u) => {
+              const cap = limitFor(u.id);
+              return (
+                <View key={u.id} style={local.usageItem} accessibilityLabel={`${u.label}: ${formatMinutesDe(u.minutes)}`}>
+                  <View style={local.usageHead}>
+                    <Text style={local.usageLabel} numberOfLines={1}>
+                      {u.label}
+                    </Text>
+                    <Text style={local.usageValue}>{formatMinutesDe(u.minutes)}</Text>
+                  </View>
+                  <View style={local.usageBar}>
+                    <View style={[local.usageFill, { width: `${Math.round((u.minutes / maxUsage) * 100)}%` }]} />
+                  </View>
+                  {cap != null && <Text style={local.usageCap}>Eigenes Limit: {formatMinutesDe(cap)} pro Tag</Text>}
+                </View>
+              );
+            })}
+          </View>
+        )}
       </Card>
 
       <Card>
@@ -286,9 +400,18 @@ export function Dashboard({
         ) : (
           <>
             <Text style={[styles.muted, local.status]}>Die Einstellungen können jetzt geändert werden.</Text>
-            <Button label="Einstellungen ändern" variant="secondary" onPress={() => setAskCode(true)} />
+            <Button label="Einstellungen ändern" variant="secondary" onPress={() => setView('codeSettings')} />
           </>
         )}
+      </Card>
+
+      <Card>
+        <Text style={local.cardTitle}>Für Eltern</Text>
+        <Text style={[styles.muted, local.status]}>
+          Mit dem Bildschirmcode jederzeit: ungenutzte Zeit {weekly ? 'auf die nächste Woche' : 'auf den nächsten Tag'}{' '}
+          übertragen und eigene Limits für einzelne Apps festlegen.
+        </Text>
+        <Button label="Eltern-Bereich öffnen" variant="secondary" onPress={() => setView('codeParent')} />
       </Card>
 
       {onResetDemo && <Button label="Vorschau zurücksetzen" variant="ghost" onPress={onResetDemo} />}
@@ -296,7 +419,45 @@ export function Dashboard({
   );
 }
 
+function Stat({ label, value }: { label: string; value: string }) {
+  return (
+    <View style={local.stat}>
+      <Text style={local.statLabel}>{label}</Text>
+      <Text style={local.statValue}>{value}</Text>
+    </View>
+  );
+}
+
+/** Minuten pro App: begrenzte Apps und Apps mit eigenem Limit zusammen, größte zuerst */
+async function loadUsage(adapter: Runtime['adapter'], plan: ReturnType<typeof makePlan>, limits: AppLimit[]) {
+  if (!adapter.supportsAppDetails) return null;
+  const main = await adapter.getUsageByApp(plan);
+  if (main == null) return null;
+  const known = new Set(main.map((u) => u.id));
+  const extra = limits.filter((l) => !known.has(l.id));
+  if (extra.length === 0) return main;
+  const more =
+    (await adapter.getUsageByApp({
+      ...plan,
+      selection: { count: extra.length, summary: '', packages: extra.map((l) => l.id), labels: extra.map((l) => l.label) },
+      exceptions: null,
+    })) ?? [];
+  return [...main, ...more].sort((a, b) => b.minutes - a.minutes);
+}
+
 const local = StyleSheet.create({
+  stats: { flexDirection: 'row', gap: 10, marginTop: 16 },
+  stat: { flex: 1 },
+  statLabel: { fontFamily: fonts.body, color: colors.onPrimaryMuted, fontSize: 12 },
+  statValue: { fontFamily: fonts.semibold, color: colors.onPrimary, fontSize: 15, marginTop: 2 },
+  usageList: { marginTop: 8, marginBottom: 4, gap: 14 },
+  usageItem: {},
+  usageHead: { flexDirection: 'row', justifyContent: 'space-between', gap: 12 },
+  usageLabel: { fontFamily: fonts.medium, color: colors.text, fontSize: 15, flexShrink: 1 },
+  usageValue: { fontFamily: fonts.medium, color: colors.muted, fontSize: 14 },
+  usageBar: { height: 6, borderRadius: 3, backgroundColor: colors.line, marginTop: 6, overflow: 'hidden' },
+  usageFill: { height: 6, borderRadius: 3, backgroundColor: colors.primary },
+  usageCap: { fontFamily: fonts.body, color: colors.muted, fontSize: 12, marginTop: 4 },
   hero: { backgroundColor: colors.primary, borderRadius: 16, padding: 24, marginBottom: 12 },
   heroLabel: { fontFamily: fonts.medium, color: colors.beige, fontSize: 14 },
   heroValue: { fontFamily: fonts.display, color: colors.onPrimary, fontSize: 38, lineHeight: 46, marginTop: 6 },

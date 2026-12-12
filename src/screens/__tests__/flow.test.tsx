@@ -69,6 +69,8 @@ describe('Einrichtung', () => {
     const onDone = jest.fn<(s: Settings, pw: string) => void>();
     const alert = jest.spyOn(Dialog, 'alert');
     await render(wrap(<Onboarding runtime={getRuntime(true)} onDone={onDone} />));
+    expect(screen.getByText('Wie heißt du?')).toBeTruthy();
+    await fireEvent.press(screen.getByText('Weiter')); // Name ist in der Vorschau vorausgefüllt
     await waitFor(() => expect(screen.getByText('Zugriff auf Bildschirmzeit (Vorschau)')).toBeTruthy());
     for (const label of ['Weiter', 'Weiter', 'Weiter', 'Weiter (Instagram, TikTok)', 'Weiter ohne Ausnahmen']) {
       await fireEvent.press(screen.getByText(label));
@@ -91,6 +93,12 @@ describe('Einrichtung', () => {
     const alert = jest.spyOn(Dialog, 'alert');
     await render(wrap(<Onboarding runtime={runtime} onDone={onDone} />));
 
+    // 0. Name (Pflicht, Spitzname geht auch)
+    expect(screen.getByText('Wie heißt du?')).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Weiter' }).props.accessibilityState?.disabled).toBe(true);
+    await fireEvent.changeText(screen.getByLabelText('Dein Name oder Spitzname'), 'Lenchen');
+    await fireEvent.press(screen.getByText('Weiter'));
+
     // 1. Berechtigung (Vorschau: bereits erteilt)
     await waitFor(() => expect(screen.getByText('Zugriff auf Bildschirmzeit (Vorschau)')).toBeTruthy());
     await fireEvent.press(screen.getByText('Weiter'));
@@ -99,12 +107,11 @@ describe('Einrichtung', () => {
     expect(screen.getByText('Ein Elternteil hilft mit')).toBeTruthy();
     await fireEvent.press(screen.getByText('Weiter'));
     expect(screen.getByText('Ein Elternteil hilft mit')).toBeTruthy(); // ohne Angaben geht es nicht weiter
-    await fireEvent.changeText(screen.getByLabelText('Vorname des Kindes'), 'Lena');
     await fireEvent.changeText(screen.getByLabelText('E-Mail eines Elternteils'), 'mama@');
     expect(screen.getByText('Bitte eine gültige E-Mail-Adresse eingeben.')).toBeTruthy();
     await fireEvent.changeText(screen.getByLabelText('E-Mail eines Elternteils'), 'Mama@GMX.de');
     await typeCode('111111');
-    expect(screen.getByText('Bitte nicht sechsmal dieselbe Ziffer verwenden.')).toBeTruthy();
+    expect(screen.getByText('Bitte nicht überall dieselbe Ziffer verwenden.')).toBeTruthy();
     await typeCode(PW);
     expect(screen.getByText('Code wiederholen')).toBeTruthy();
     await typeCode('482916');
@@ -161,6 +168,7 @@ describe('Einrichtung', () => {
     expect(pw).toBe(PW);
     expect(settings.mode).toBe('weekly');
     expect(settings.parentEmail).toBe('mama@gmx.de');
+    expect(settings.childName).toBe('Lenchen');
     expect(settings.ticketsPerWeek).toBe(5);
     expect(settings.ticketMinutes).toBe(15);
     expect(settings.limitMinutes).toBe(450);
@@ -192,8 +200,10 @@ describe('Übersicht', () => {
     const grantBonus = jest.fn(async () => {});
     const runtime = makeRuntime({ isLimitReached: async () => false, getUsedMinutes: async () => 12, grantBonus });
     await render(wrap(dash(runtime)));
-    await waitFor(() => expect(screen.getByText('12 Min. genutzt')).toBeTruthy());
+    await waitFor(() => expect(screen.getByText('12 Min.')).toBeTruthy()); // verbraucht
     expect(screen.getByText('18 Min.')).toBeTruthy(); // noch übrig
+    expect(screen.getByText('Hi Tom! Du hast heute noch 18 Min.')).toBeTruthy(); // Roboter
+    expect(screen.getByText(/Noch leer. Löst du ein Ticket ein/)).toBeTruthy(); // Zeit-Konto
     const btn = screen.getByRole('button', { name: 'Ticket einlösen (+10 Min.)' });
     expect(btn.props.accessibilityState?.disabled).toBe(true);
     expect(screen.getByText(/Festgelegt bis einschließlich/)).toBeTruthy();
@@ -226,7 +236,11 @@ describe('Übersicht', () => {
     expect(grantBonus.mock.calls[0][0].bonusMinutes).toBe(10);
     expect(grantBonus.mock.calls[0][1]).toBe(10);
     await waitFor(() => expect(screen.getByText('2 von 3 übrig')).toBeTruthy());
-    expect(screen.getByText('40 Min. gesamt')).toBeTruthy();
+    expect(screen.getByText('40 Min.')).toBeTruthy(); // gesamt
+    // Ticket-Minuten liegen auf dem Zeit-Konto und laufen nur, solange eine begrenzte App offen ist
+    expect(screen.getByText('10 Min. übrig')).toBeTruthy();
+    expect(screen.getByText('Aus Tickets')).toBeTruthy();
+    expect(screen.getByText(/läuft nur, solange eine begrenzte App offen ist/)).toBeTruthy();
   });
 
   test('eigene Tickets: 2 Stück à 20 Minuten', async () => {
@@ -259,6 +273,74 @@ describe('Übersicht', () => {
     expect(onChange).not.toHaveBeenCalled();
     await typeCode(PW);
     await waitFor(() => expect(onChange).toHaveBeenCalled());
+  });
+});
+
+describe('Eltern-Bereich', () => {
+  test('mit Code: Zeit sparen einschalten und ein App-Limit setzen', async () => {
+    await storage.saveParentPassword(PW);
+    const setAppLimits = jest.fn(async (_l: unknown) => {});
+    const runtime = makeRuntime({ isLimitReached: async () => false, getUsedMinutes: async () => 5, setAppLimits });
+    await render(wrap(dash(runtime)));
+    await waitFor(() => expect(screen.getByText('Eltern-Bereich öffnen')).toBeTruthy());
+    await fireEvent.press(screen.getByText('Eltern-Bereich öffnen'));
+    await typeCode(PW);
+    await waitFor(() => expect(screen.getByText('Für Eltern')).toBeTruthy());
+
+    await fireEvent.press(screen.getByRole('switch'));
+    await waitFor(() => expect(screen.getByRole('switch').props.accessibilityState?.checked).toBe(true));
+    expect((await storage.loadParentOptions()).rollover).toBe(true);
+
+    await fireEvent.press(screen.getByText('App-Limit hinzufügen'));
+    await fireEvent.press(screen.getByText('YouTube'));
+    await fireEvent.press(screen.getByText('45 Min.'));
+    await fireEvent.press(screen.getByText('Limit speichern (1 App)'));
+    await waitFor(() => expect(screen.getByText('45 Min. pro Tag')).toBeTruthy());
+    expect(setAppLimits).toHaveBeenLastCalledWith([{ id: 'YouTube', label: 'YouTube', minutes: 45 }]);
+
+    await fireEvent.press(screen.getByLabelText('Limit für YouTube entfernen'));
+    await waitFor(() => expect(screen.queryByText('45 Min. pro Tag')).toBeNull());
+    expect(setAppLimits).toHaveBeenLastCalledWith([]);
+    await fireEvent.press(screen.getByText('Fertig'));
+    await waitFor(() => expect(screen.getByText('Zeit pro App')).toBeTruthy());
+  });
+
+  test('iPhone: ohne Minuten keine Einzel-Limits und kein Übertrag', async () => {
+    await storage.saveParentPassword(PW);
+    const runtime = makeRuntime({ supportsAppDetails: false, getUsedMinutes: async () => null, isLimitReached: async () => false });
+    await render(wrap(dash(runtime)));
+    await waitFor(() => expect(screen.getByText(/zeigt Apple die Minuten pro App nur in den Einstellungen/)).toBeTruthy());
+    expect(screen.getByText('Hi Tom! Deine Zeit läuft noch. Du hast heute 30 Min. insgesamt.')).toBeTruthy();
+    await fireEvent.press(screen.getByText('Eltern-Bereich öffnen'));
+    await typeCode(PW);
+    await waitFor(() => expect(screen.getByText('Für Eltern')).toBeTruthy());
+    expect(screen.getByRole('switch').props.accessibilityState?.disabled).toBe(true);
+    expect(screen.queryByText('App-Limit hinzufügen')).toBeNull();
+  });
+});
+
+describe('Zeit sparen', () => {
+  test('ungenutzte Zeit von gestern kommt aufs Zeit-Konto', async () => {
+    const { updatePeriod } = require('../rollover') as typeof import('../rollover');
+    const { periodKey, previousPeriodKey } = require('../../logic/rules') as typeof import('../../logic/rules');
+    const now = new Date();
+    const ensureRunning = jest.fn(async (_p: EnforcementPlan) => {});
+    const adapter = { ...makeRuntime({}).adapter, getPreviousPeriodUsedMinutes: async () => 18, ensureRunning };
+    await storage.savePeriodLog({ key: previousPeriodKey('daily', now), allowed: 30 });
+
+    // ohne Erlaubnis der Eltern: nichts
+    expect(await updatePeriod(adapter, baseSettings, now)).toBe(0);
+    expect((await storage.loadPeriodLog())?.key).toBe(periodKey('daily', now));
+
+    await storage.saveParentOptions({ rollover: true, appLimits: [] });
+    await storage.savePeriodLog({ key: previousPeriodKey('daily', now), allowed: 30 });
+    expect(await updatePeriod(adapter, baseSettings, now)).toBe(12);
+    expect((await storage.loadCredits())?.carry).toBe(12);
+    expect(ensureRunning.mock.calls[0][0].bonusMinutes).toBe(12);
+    expect(await storage.loadPeriodLog()).toEqual({ key: periodKey('daily', now), allowed: 42 });
+    // nur einmal pro Tag
+    expect(await updatePeriod(adapter, baseSettings, now)).toBe(0);
+    expect((await storage.loadCredits())?.carry).toBe(12);
   });
 });
 

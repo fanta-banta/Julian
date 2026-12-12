@@ -240,3 +240,26 @@ describe('Zeiträume und Eltern-Guthaben', () => {
     expect(bonusMinutesForPeriod('weekly', tickets, weeklyCredits, wed)).toBe(20 + 30);
   });
 });
+
+describe('Zeit sparen (Übertrag)', () => {
+  const { computeCarry, previousPeriodKey, setCarry, addCredit, bonusMinutesForPeriod, periodKey } =
+    require('../rules') as typeof import('../rules');
+  test('Rest von gestern, höchstens ein ganzes Limit', () => {
+    expect(computeCarry(60, 45, 60)).toBe(15);
+    expect(computeCarry(60, 70, 60)).toBe(0);
+    expect(computeCarry(150, 0, 60)).toBe(60);
+  });
+  test('vorheriger Zeitraum', () => {
+    const mon = new Date(2026, 11, 14, 9);
+    expect(previousPeriodKey('daily', mon)).toBe(periodKey('daily', new Date(2026, 11, 13, 9)));
+    expect(previousPeriodKey('weekly', mon)).toBe(periodKey('weekly', new Date(2026, 11, 7, 9)));
+  });
+  test('Übertrag und Eltern-Zeit zählen zusammen', () => {
+    const now = new Date(2026, 11, 14, 9);
+    let c = setCarry('daily', null, 12, now);
+    c = addCredit('daily', c, 30, now);
+    expect(c).toEqual({ periodKey: periodKey('daily', now), minutes: 30, carry: 12 });
+    expect(bonusMinutesForPeriod('daily', null, c, now)).toBe(42);
+    expect(bonusMinutesForPeriod('daily', null, c, new Date(2026, 11, 15, 9))).toBe(0);
+  });
+});
