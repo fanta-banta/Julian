@@ -20,7 +20,6 @@ import {
 import type { AppLimit } from '../platform/types';
 import { DEMO_CODE } from '../platform/demo';
 import type { AppUsage } from '../platform/types';
-import { Robot, robotMessage } from '../robot';
 import { CodeLock } from '../pin';
 import type { Runtime } from '../platform/runtime';
 import { storage } from '../storage';
@@ -202,16 +201,6 @@ export function Dashboard({
   // Zeit-Konto: Zusatzminuten (Tickets, Eltern, gespart). Sie laufen erst, wenn die eigene Zeit verbraucht ist,
   // und nur, solange eine begrenzte App offen ist.
   const konto = remaining != null ? Math.min(plan.bonusMinutes, remaining) : plan.bonusMinutes;
-  const message = robotMessage({
-    name: settings.childName ?? '',
-    weekly,
-    limitReached,
-    remaining,
-    konto,
-    ticketsLeft: left,
-    carry,
-    allowed,
-  });
 
   if (view === 'codeSettings' || view === 'codeParent') {
     const forSettings = view === 'codeSettings';
@@ -256,8 +245,6 @@ export function Dashboard({
       eyebrow={runtime.demo ? 'Vorschau, es wird nichts gesperrt' : undefined}
       title={weekly ? 'Diese Woche' : 'Heute'}
     >
-      <Robot message={message} />
-
       {missingPermission && (
         <WarningBox title="Berechtigung fehlt">
           Ohne Berechtigung kann Keine Zeit deine Apps nicht sperren. Bitte erlaube den Zugriff wieder in den

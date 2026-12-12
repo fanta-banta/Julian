@@ -211,7 +211,6 @@ describe('Übersicht', () => {
     await render(wrap(dash(runtime)));
     await waitFor(() => expect(screen.getByText('12 Min.')).toBeTruthy()); // verbraucht
     expect(screen.getByText('18 Min.')).toBeTruthy(); // noch übrig
-    expect(screen.getByText('Hi Tom! Du hast heute noch 18 Min.')).toBeTruthy(); // Roboter
     expect(screen.getByText(/Noch leer. Löst du ein Ticket ein/)).toBeTruthy(); // Zeit-Konto
     const btn = screen.getByRole('button', { name: 'Ticket einlösen (+10 Min.)' });
     expect(btn.props.accessibilityState?.disabled).toBe(true);
@@ -319,7 +318,6 @@ describe('Eltern-Bereich', () => {
     const runtime = makeRuntime({ supportsAppDetails: false, getUsedMinutes: async () => null, isLimitReached: async () => false });
     await render(wrap(dash(runtime)));
     await waitFor(() => expect(screen.getByText(/zeigt Apple die Minuten pro App nur in den Einstellungen/)).toBeTruthy());
-    expect(screen.getByText('Hi Tom! Deine Zeit läuft noch. Du hast heute 30 Min. insgesamt.')).toBeTruthy();
     await fireEvent.press(screen.getByText('Eltern-Bereich öffnen'));
     await typeCode(PW);
     await waitFor(() => expect(screen.getByText('Für Eltern')).toBeTruthy());
