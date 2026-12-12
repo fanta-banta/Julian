@@ -23,6 +23,7 @@ jest.mock('../../../modules/screen-time-android', () => ({
     ]),
     getUsedMinutesBetween: jest.fn(async () => 33),
     setAppLimits: jest.fn(),
+    setSchoolBlocks: jest.fn(),
   },
 }));
 
@@ -104,5 +105,11 @@ describe('Android', () => {
     const now = new Date(2026, 11, 16, 15); // Mittwoch
     expect(previousPeriod({ mode: 'daily' }, now)).toEqual({ start: new Date(2026, 11, 15), end: new Date(2026, 11, 16) });
     expect(previousPeriod({ mode: 'weekly' }, now)).toEqual({ start: new Date(2026, 11, 7), end: new Date(2026, 11, 14) });
+  });
+
+  test('Schul-Modus: Unterrichtszeiten gehen an den Dienst', async () => {
+    await screenTime.setSchoolBlocks([{ start: 1000, end: 5000 }]);
+    expect(mockNative.setSchoolBlocks).toHaveBeenCalledWith([1000], [5000]);
+    expect(mockNative.startEnforcement).toHaveBeenCalled();
   });
 });

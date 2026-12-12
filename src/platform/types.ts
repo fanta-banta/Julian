@@ -61,6 +61,11 @@ export interface ScreenTimeAdapter {
   getPreviousPeriodUsedMinutes(plan: EnforcementPlan): Promise<number | null>;
   /** Eigene Tageslimits für einzelne Apps (gelten zusätzlich zum Gesamtlimit) */
   setAppLimits(limits: AppLimit[]): Promise<void>;
+  /**
+   * Schul-Modus: in diesen Zeiträumen (ms) sind alle Apps gesperrt, außer Telefon/Notruf und Keine Zeit.
+   * Leere Liste = Schul-Modus aus.
+   */
+  setSchoolBlocks(blocks: { start: number; end: number }[]): Promise<void>;
 }
 
 export type AppUsage = { id: string; label: string; minutes: number };

@@ -15,4 +15,5 @@ export const screenTime: ScreenTimeAdapter = {
   getUsageByApp: async () => null,
   getPreviousPeriodUsedMinutes: async () => null,
   setAppLimits: async () => {},
+  setSchoolBlocks: async () => {},
 };

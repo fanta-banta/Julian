@@ -60,7 +60,8 @@ class BlockerService : Service() {
   private fun check() {
     val rules = RulesStore.load(this)
     val appLimits = RulesStore.loadAppLimits(this)
-    if (rules == null && appLimits.isEmpty()) return
+    val school = SchoolGuard.hasBlocks(this)
+    if (rules == null && appLimits.isEmpty() && !school) return
     if (!UsageTracker.hasUsageAccess(this)) {
       updateNotification("Nutzungszugriff fehlt – bitte Keine Zeit öffnen")
       return
@@ -69,16 +70,37 @@ class BlockerService : Service() {
     var block = false
     var reason = "total"
 
-    // 0. Uhrzeit oder Zeitzone verstellt: alle begrenzten Apps bleiben zu, bis sie wieder stimmt
+    // 0. Uhrzeit oder Zeitzone verstellt: alle begrenzten Apps bleiben zu, bis sie wieder stimmt.
+    //    Mit Schul-Modus sogar alle Apps (sonst könnte man die Uhr auf "nach der Schule" stellen).
     if (ClockGuard.isTampered(this)) {
-      updateNotification("Uhrzeit verstellt – begrenzte Apps sind gesperrt")
+      updateNotification(
+        if (school) "Uhrzeit verstellt – alle Apps sind gesperrt" else "Uhrzeit verstellt – begrenzte Apps sind gesperrt"
+      )
       dayTracker.update(RulesStore.startOfPeriodMillis("day"), now)
       val fg = dayTracker.foregroundPackage()
-      if (fg != null && ((rules != null && fg in rules.packages) || fg in appLimits)) {
+      val hit = fg != null && (
+        (school && !SchoolGuard.isAllowed(this, fg)) ||
+          (rules != null && fg in rules.packages) || fg in appLimits
+        )
+      if (hit) {
         if (now - lastBlockLaunch >= BLOCK_DEBOUNCE_MS) {
           lastBlockLaunch = now
           showBlockScreen(BlockActivity.REASON_CLOCK)
         }
+      }
+      return
+    }
+
+    // 0b. Schul-Modus: während des Unterrichts sind alle Apps zu (außer Telefon/Notruf, Startbildschirm, Einstellungen)
+    val schoolUntil = if (school) SchoolGuard.activeUntil(this, now) else null
+    if (schoolUntil != null) {
+      val until = java.text.SimpleDateFormat("HH:mm", java.util.Locale.GERMANY).format(java.util.Date(schoolUntil))
+      updateNotification("Unterricht bis $until – alle Apps sind gesperrt")
+      dayTracker.update(RulesStore.startOfPeriodMillis("day"), now)
+      val fg = dayTracker.foregroundPackage()
+      if (fg != null && !SchoolGuard.isAllowed(this, fg) && now - lastBlockLaunch >= BLOCK_DEBOUNCE_MS) {
+        lastBlockLaunch = now
+        showBlockScreen(BlockActivity.REASON_SCHOOL, schoolUntil)
       }
       return
     }
@@ -118,7 +140,7 @@ class BlockerService : Service() {
     showBlockScreen(reason)
   }
 
-  private fun showBlockScreen(reason: String) {
+  private fun showBlockScreen(reason: String, until: Long = 0L) {
     // Ohne "Über anderen Apps einblenden" blockiert Android den Start aus dem Hintergrund.
     if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M && !Settings.canDrawOverlays(this)) {
       updateNotification("Limit erreicht – Berechtigung \"Über anderen Apps\" fehlt")
@@ -126,6 +148,7 @@ class BlockerService : Service() {
     val intent = Intent(this, BlockActivity::class.java).addFlags(
       Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_NO_ANIMATION
     ).putExtra(BlockActivity.EXTRA_REASON, reason)
+      .putExtra(BlockActivity.EXTRA_UNTIL, until)
     startActivity(intent)
   }
 

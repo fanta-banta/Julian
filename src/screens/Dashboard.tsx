@@ -31,6 +31,8 @@ import { ParentOptions } from './ParentOptions';
 import { syncRemote } from './remoteSync';
 import { updatePeriod } from './rollover';
 import { clockWarnings, isClockSuspicious } from './clock';
+import { SchoolStatus, syncSchool } from './schoolSync';
+import { activeBlock, formatClock, formatWhen } from '../logic/school';
 
 const REFRESH_MS = 30_000;
 
@@ -54,6 +56,7 @@ export function Dashboard({
   const [limitReached, setLimitReached] = useState(false);
   const [missingPermission, setMissingPermission] = useState(false);
   const [tamper, setTamper] = useState<TamperWarning[]>([]);
+  const [school, setSchool] = useState<SchoolStatus | null>(null);
   const [redeeming, setRedeeming] = useState(false);
   const [view, setView] = useState<'main' | 'codeSettings' | 'codeParent' | 'parent'>('main');
   const [usage, setUsage] = useState<AppUsage[] | null>(null);
@@ -71,6 +74,12 @@ export function Dashboard({
       if (!(await isClockSuspicious(adapter, current))) await updatePeriod(adapter, settings, current);
     } catch {
       // nächster Versuch beim nächsten Aktualisieren
+    }
+    try {
+      // Schul-Modus: Stundenplan aktualisieren und Unterrichtszeiten ans Handy geben
+      setSchool(await syncSchool(adapter, current, { demo: runtime.demo }));
+    } catch {
+      // beim nächsten Aktualisieren erneut
     }
     const options = await storage.loadParentOptions();
     setAppLimits(effectiveAppLimits(options, current));
@@ -93,7 +102,7 @@ export function Dashboard({
     } catch {
       // Anzeige bleibt beim letzten Stand
     }
-  }, [adapter, settings]);
+  }, [adapter, settings, runtime.demo]);
 
   // Beim Öffnen: sicherstellen, dass die Überwachung läuft (hebt keine Sperre auf)
   useEffect(() => {
@@ -162,6 +171,14 @@ export function Dashboard({
     setRedeeming(true);
     try {
       const current = new Date();
+      const lesson = school ? activeBlock(school.blocks, current) : null;
+      if (lesson) {
+        Dialog.alert(
+          'Gerade ist Unterricht',
+          `Während des Unterrichts gibt es keine Tickets. Ab ${formatClock(lesson.end)} Uhr geht es wieder.`,
+        );
+        return;
+      }
       if (await isClockSuspicious(adapter, current)) {
         Dialog.alert(
           'Uhrzeit stimmt nicht',
@@ -300,6 +317,8 @@ export function Dashboard({
         </Text>
       </View>
 
+      {school?.school.enabled && <SchoolCard blocks={school.blocks} now={now} />}
+
       <Card>
         <View style={local.cardHead}>
           <Text style={local.cardTitle}>Tickets</Text>
@@ -430,14 +449,35 @@ export function Dashboard({
       <Card>
         <Text style={local.cardTitle}>Für Eltern</Text>
         <Text style={[styles.muted, local.status]}>
-          Mit dem Bildschirmcode jederzeit: eine eigene Zeit für einzelne Apps festlegen und ungenutzte Zeit{' '}
-          {weekly ? 'auf die nächste Woche' : 'auf den nächsten Tag'} übertragen.
+          Mit dem Bildschirmcode jederzeit: den Schul-Modus einrichten, eine eigene Zeit für einzelne Apps festlegen
+          und ungenutzte Zeit {weekly ? 'auf die nächste Woche' : 'auf den nächsten Tag'} übertragen.
         </Text>
         <Button label="Eltern-Bereich öffnen" variant="secondary" onPress={() => setView('codeParent')} />
       </Card>
 
       {onResetDemo && <Button label="Vorschau zurücksetzen" variant="ghost" onPress={onResetDemo} />}
     </Screen>
+  );
+}
+
+/** Schul-Modus auf der Übersicht: läuft gerade Unterricht, oder wann ist der nächste? */
+function SchoolCard({ blocks, now }: { blocks: { start: number; end: number }[]; now: Date }) {
+  const active = activeBlock(blocks, now);
+  const next = blocks.find((b) => b.start > now.getTime());
+  return (
+    <Card style={active ? local.schoolActive : undefined}>
+      <View style={local.cardHead}>
+        <Text style={[local.cardTitle, active && { color: colors.onPrimary }]}>Schule</Text>
+        <Text style={[local.cardMeta, active && { color: colors.amber }]}>{active ? 'Unterricht' : 'Schul-Modus an'}</Text>
+      </View>
+      <Text style={[styles.muted, local.status, active && { color: colors.onPrimaryMuted }]}>
+        {active
+          ? `Bis ${formatClock(active.end)} Uhr sind alle Apps gesperrt. Telefon und Notruf gehen immer.`
+          : next
+            ? `Nächster Unterricht ${formatWhen(next.start, now)} bis ${formatClock(next.end)} Uhr. Dann sind alle Apps gesperrt, Telefon und Notruf gehen immer.`
+            : 'Keine Unterrichtszeiten in den nächsten zwei Wochen.'}
+      </Text>
+    </Card>
   );
 }
 
@@ -473,6 +513,7 @@ function formatTodayDe(d: Date): string {
 }
 
 const local = StyleSheet.create({
+  schoolActive: { backgroundColor: colors.primary },
   stats: {
     flexDirection: 'row',
     marginTop: 24,

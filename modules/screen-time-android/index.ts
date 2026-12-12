@@ -32,6 +32,8 @@ type ScreenTimeAndroidNative = {
   /** Eigene Tageslimits pro App */
   /** extraDayKey/extraMinutes: Verlängerung nur für diesen Tag (yyyy-MM-dd) */
   setAppLimits(packages: string[], minutes: number[], extraDayKey: string, extraMinutes: number[]): void;
+  /** Schul-Modus: Unterrichtszeiten (ms seit 1970) */
+  setSchoolBlocks(starts: number[], ends: number[]): void;
   startEnforcement(): void;
   stopEnforcement(): void;
 };

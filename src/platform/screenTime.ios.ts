@@ -12,6 +12,11 @@ const PERIOD_ACTIVITY = 'keinezeitPeriod';
 const LIMIT_EVENT = 'limitReached';
 const BONUS_ACTIVITY_PREFIX = 'keinezeitBonus';
 const BONUS_EVENT = 'bonusUsed';
+const SCHOOL_ACTIVITY_PREFIX = 'keinezeitSchool';
+/** Apple erlaubt höchstens 20 überwachte Zeiträume gleichzeitig; ein paar bleiben für Limit und Tickets */
+const MAX_SCHOOL_BLOCKS = 12;
+/** Zuletzt gesetzte Unterrichtszeiten (applyRules stoppt alle Überwachungen und setzt sie danach neu) */
+let schoolBlocks: { start: number; end: number }[] = [];
 /** Apple verlangt Überwachungs-Intervalle von mindestens 15 Minuten. */
 const MIN_INTERVAL_MINUTES = 15;
 
@@ -72,6 +77,48 @@ function stopBonusActivities() {
   if (names.length > 0) {
     DeviceActivity.stopMonitoring(names);
     names.forEach((name) => DeviceActivity.cleanUpAfterActivity(name));
+  }
+}
+
+function stopSchoolActivities() {
+  const names = DeviceActivity.getActivities().filter((a) => a.startsWith(SCHOOL_ACTIVITY_PREFIX));
+  if (names.length > 0) {
+    DeviceActivity.stopMonitoring(names);
+    names.forEach((name) => DeviceActivity.cleanUpAfterActivity(name));
+  }
+}
+
+/**
+ * Schul-Modus auf dem iPhone: pro Unterrichts-Block ein Zeitraum. Zu Beginn sperrt iOS alle Apps
+ * (Telefon und Notruf sperrt Apple nie), am Ende wird die Sperre wieder aufgehoben.
+ */
+async function startSchoolActivities() {
+  stopSchoolActivities();
+  const now = Date.now();
+  const upcoming = schoolBlocks
+    .filter((b) => b.end > now)
+    .sort((a, b) => a.start - b.start)
+    .slice(0, MAX_SCHOOL_BLOCKS);
+  for (const [i, b] of upcoming.entries()) {
+    const name = `${SCHOOL_ACTIVITY_PREFIX}${i}`;
+    DeviceActivity.configureActions({
+      activityName: name,
+      callbackName: 'intervalDidStart',
+      actions: [{ type: 'enableBlockAllMode' }],
+    });
+    DeviceActivity.configureActions({
+      activityName: name,
+      callbackName: 'intervalDidEnd',
+      actions: [{ type: 'disableBlockAllMode' }],
+    });
+    const start = new Date(Math.max(b.start, now));
+    // Apple verlangt mindestens 15 Minuten pro Zeitraum
+    const end = new Date(Math.max(b.end, start.getTime() + MIN_INTERVAL_MINUTES * 60_000));
+    await DeviceActivity.startMonitoring(
+      name,
+      { intervalStart: dateToComponents(start), intervalEnd: dateToComponents(end), repeats: false },
+      [],
+    );
   }
 }
 
@@ -147,6 +194,8 @@ export const screenTime: ScreenTimeAdapter = {
         includesPastActivity: true,
       },
     ]);
+    // stopMonitoring() oben hat auch den Schul-Modus beendet
+    await startSchoolActivities();
   },
 
   async ensureRunning(plan) {
@@ -203,4 +252,16 @@ export const screenTime: ScreenTimeAdapter = {
     return null;
   },
   async setAppLimits() {},
+  async setSchoolBlocks(blocks) {
+    const same = JSON.stringify(blocks) === JSON.stringify(schoolBlocks);
+    schoolBlocks = blocks;
+    const running = DeviceActivity.getActivities().some((a) => a.startsWith(SCHOOL_ACTIVITY_PREFIX));
+    if (same && (running || blocks.length === 0)) return;
+    if (blocks.length === 0) {
+      stopSchoolActivities();
+      DeviceActivity.disableBlockAllMode?.();
+      return;
+    }
+    await startSchoolActivities();
+  },
 };

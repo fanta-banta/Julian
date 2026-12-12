@@ -2,6 +2,49 @@
 
 Hier steht jede Änderung, damit du nachvollziehen kannst, was gemacht wurde. Die neuesten stehen oben.
 
+## 12.12.2026, Schul-Modus mit WebUntis-Stundenplan
+
+Neu: Während des Unterrichts sind **alle Apps gesperrt**, bis der Unterricht vorbei ist. Telefon und Notruf gehen
+immer. Eingestellt wird das im **Eltern-Bereich** (nur mit Bildschirmcode), damit das Kind es nicht ausschalten kann.
+
+**Wie die Zeiten in die App kommen**
+- **Stundenplan aus WebUntis:** Jeder Schüler kann in WebUntis (im Browser) im eigenen Profil unter „Freigaben“
+  seinen Kalender veröffentlichen und bekommt einen privaten iCal-Link. Den fügt man in Keine Zeit ein. Die App lädt
+  den Plan alle 2 Stunden neu (wenn sie geöffnet wird) und merkt sich den letzten Stand, falls kein Internet da ist.
+- **Feste Schulzeiten** als Ersatz: Schultage (Mo–Sa) sowie Beginn und Ende wählen.
+
+**Regeln**
+- Ausgefallene Stunden sind frei (z. B. fällt die 1. Stunde aus, beginnt die Sperre zur 2. Stunde).
+- Kurze Pausen zwischen zwei Stunden bleiben gesperrt, Lücken ab 45 Minuten (Freistunde, Mittagspause) sind frei.
+- Während des Unterrichts gibt es keine Tickets.
+- Android: Frei bleiben Telefon (auch Notruf und eingehende Anrufe), Startbildschirm, Einstellungen und Keine Zeit.
+  Wer die Uhr verstellt, während der Schul-Modus an ist, bekommt alle Apps gesperrt, bis die Uhr wieder stimmt.
+- iPhone: Apple sperrt dafür „alle Apps“ (Block-All-Modus); Telefon und Notruf sperrt Apple grundsätzlich nie.
+  Es werden die nächsten 12 Unterrichts-Blöcke an das iPhone gegeben (Apple erlaubt nur 20 Zeiträume gleichzeitig).
+
+**Anzeige**
+- Übersicht: neue Karte „Schule“ (während des Unterrichts in Kirsch: „Bis 13:15 Uhr sind alle Apps gesperrt“,
+  sonst der nächste Unterricht).
+- Eltern-Bereich: Karte „Schul-Modus“ mit eigener Seite (Ein/Aus, Quelle, Link, nächste Sperrzeiten).
+- Android-Sperrbildschirm: „Unterricht – Gerade ist Unterricht bis 13:15 Uhr“.
+- Vorschau: Knopf „Vorschau: Beispiel-Stundenplan“ lädt einen Testplan (2 Wochen, mit Mittagspause und Ausfall).
+
+**Ehrliche Hürden**
+- Der iCal-Link ist der einzige Weg ohne Vertrag mit Untis. Untis schreibt, dass Kalender-Abos für Schüler von der
+  Schule extra bestellt werden müssen; nicht jede Schule hat das an. Wie vollständig Ausfälle im iCal stehen, hängt von
+  der Schule ab (die App erkennt „abgesagt“ und Wörter wie „entfällt“).
+- Für Schulen als Kunden (alle Schüler auf einmal, Vertretungen sofort) braucht es die offizielle Untis-Schnittstelle
+  für Partner. Dafür muss man Integrationspartner von Untis werden, und jede Schule muss die Verbindung freischalten
+  (Datenschutz-Vertrag). Die inoffizielle Anmeldung mit Benutzername und Passwort habe ich bewusst NICHT eingebaut.
+- Der Plan wird nur aktualisiert, wenn die App geöffnet wird (bis zu 14 Tage im Voraus liegen die Zeiten auf dem
+  Handy). Eine Änderung am selben Morgen kommt also erst an, wenn Keine Zeit einmal geöffnet wurde.
+- Neuer Android- und iPhone-Code, noch nicht auf einem echten Handy getestet.
+
+Dateien: src/logic/school.ts (neu), src/screens/schoolSync.ts (neu), src/screens/SchoolMode.tsx (neu),
+ParentOptions.tsx, Dashboard.tsx, storage.ts, platform/*.ts, SchoolGuard.kt (neu), BlockerService.kt,
+BlockActivity.kt, ScreenTimeAndroidModule.kt. Tests: 79 grün (neu: Stundenplan lesen, Pausen/Freistunden/Ausfälle,
+Laden und Zwischenspeicher, Schul-Modus im Eltern-Bereich).
+
 ## 12.12.2026, Kundentest: ehrliches Urteil, Fehler und Lücken geschlossen
 
 Ich habe die App wie ein Kunde komplett durchgespielt (Intro, alle 10 Einrichtungsschritte, Übersicht, Ticket,

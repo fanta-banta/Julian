@@ -62,6 +62,7 @@ export const demoScreenTime: ScreenTimeAdapter = {
   },
   getPreviousPeriodUsedMinutes: async () => null,
   setAppLimits: async () => {},
+  setSchoolBlocks: async () => {},
 };
 
 /** Beispiel-Nutzung für Apps, die nicht begrenzt sind (für Einzel-Limits in der Vorschau) */

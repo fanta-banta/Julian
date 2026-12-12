@@ -16,6 +16,8 @@ import { AppSelection, formatMinutesDe, Settings } from '../logic/rules';
 import type { Runtime } from '../platform/runtime';
 import { storage } from '../storage';
 import { Button, Card, CheckDot, Chips, colors, fonts, Screen, styles } from '../ui';
+import { SchoolMode } from './SchoolMode';
+import { DEFAULT_SCHOOL, SchoolSettings } from '../logic/school';
 
 /**
  * Eltern-Bereich (nur mit Bildschirmcode erreichbar). Gilt sofort,
@@ -31,6 +33,8 @@ export function ParentOptions({ runtime, settings, onClose }: { runtime: Runtime
   /** App, deren eigene Zeit gerade verlängert wird */
   const [extending, setExtending] = useState<string | null>(null);
   const [extra, setExtra] = useState(APP_EXTRA_OPTIONS[0]);
+  const [schoolOpen, setSchoolOpen] = useState(false);
+  const [school, setSchool] = useState<SchoolSettings>(DEFAULT_SCHOOL);
   const weekly = settings.mode === 'weekly';
   const name = settings.childName?.trim() || 'dein Kind';
   const supported = adapter.supportsAppDetails;
@@ -38,6 +42,9 @@ export function ParentOptions({ runtime, settings, onClose }: { runtime: Runtime
   useEffect(() => {
     storage.loadParentOptions().then(setOptions);
   }, []);
+  useEffect(() => {
+    if (!schoolOpen) storage.loadSchool().then(setSchool);
+  }, [schoolOpen]);
 
   const save = async (next: Options) => {
     setSaving(true);
@@ -53,6 +60,8 @@ export function ParentOptions({ runtime, settings, onClose }: { runtime: Runtime
       setSaving(false);
     }
   };
+
+  if (schoolOpen) return <SchoolMode runtime={runtime} onClose={() => setSchoolOpen(false)} />;
 
   if (adding) {
     const ids = pick?.packages ?? [];
@@ -95,6 +104,22 @@ export function ParentOptions({ runtime, settings, onClose }: { runtime: Runtime
       subtitle="Diese Optionen kannst du jederzeit mit deinem Bildschirmcode ändern, auch während der Sperrfrist."
       footer={<Button label="Fertig" onPress={onClose} />}
     >
+      <Card>
+        <Text style={local.cardTitle}>Schul-Modus</Text>
+        <Text style={[styles.muted, local.note]}>
+          {school.enabled
+            ? school.source === 'webuntis'
+              ? 'An. Die Zeiten kommen aus dem WebUntis-Stundenplan. Während des Unterrichts sind alle Apps gesperrt.'
+              : 'An. Während der festen Schulzeiten sind alle Apps gesperrt.'
+            : `Während des Unterrichts alle Apps sperren, nach Stundenplan aus WebUntis oder zu festen Zeiten. Telefon und Notruf gehen immer.`}
+        </Text>
+        <Button
+          label={school.enabled ? 'Schul-Modus ändern' : 'Schul-Modus einrichten'}
+          variant="secondary"
+          onPress={() => setSchoolOpen(true)}
+        />
+      </Card>
+
       <Card>
         <Text style={local.cardTitle}>Zeit sparen</Text>
         <Pressable

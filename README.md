@@ -17,6 +17,8 @@ Expo-App (SDK 58, React Native, TypeScript), die die Bildschirmzeit junger Mensc
 - Hinweis vor dem Bestätigen: Änderungen erst nach Ablauf der folgenden Woche (danach nur mit dem Bildschirmcode der Eltern)
 - Bildschirmcode: 4–8 Ziffern (wählbar), legt ein Elternteil bei der Einrichtung fest (nach 5 Fehlversuchen 15 Min. Pause)
 - Notfall per E-Mail: Kind bittet um mehr Zeit, Eltern entscheiden von überall über einen Link (Server: Supabase, Versand: GMX). Einrichtung: siehe EINRICHTUNG-EMAIL.md
+- Schul-Modus (Eltern-Bereich): während des Unterrichts alle Apps gesperrt, Zeiten aus dem WebUntis-Stundenplan
+  (privater iCal-Link) oder feste Schulzeiten; Ausfälle und Freistunden sind frei, Telefon/Notruf immer
 - Schutz gegen Tricks: verstellte Uhrzeit/Zeitzone sperrt die begrenzten Apps (Android), zurückgestellte Uhr
   bringt keine neuen Tickets (alle Geräte), „Schutz vor dem Löschen“ per Geräteadministrator (Android)
 - Notfall vor Ort: Elternteil wählt die Minuten und gibt am Handy des Kindes den Bildschirmcode ein
@@ -48,7 +50,7 @@ zu installieren und zu testen. Für den Play Store muss die Nutzung dieser Berec
 ## Befehle
 ```bash
 npm install
-npm test                 # 66 automatische Tests (App)
+npm test                 # 79 automatische Tests (App)
 npx deno test supabase/functions/keinezeit/handler.test.ts   # 5 Tests (Server)
 npm run typecheck        # Typprüfung
 npx expo start           # Vorschau in Expo Go

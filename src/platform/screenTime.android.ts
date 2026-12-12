@@ -126,6 +126,15 @@ export const screenTime: ScreenTimeAdapter = {
     );
     native.startEnforcement();
   },
+  async setSchoolBlocks(blocks) {
+    if (!native) return;
+    native.setSchoolBlocks(
+      blocks.map((b) => b.start),
+      blocks.map((b) => b.end),
+    );
+    // Der Hintergrund-Dienst muss laufen, auch wenn sonst noch keine Regeln gelten
+    if (blocks.length > 0) native.startEnforcement();
+  },
 };
 
 /** Beginn und Ende des vorherigen Zeitraums (gestern bzw. letzte Woche, lokale Zeit) */

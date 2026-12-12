@@ -27,7 +27,7 @@ class BlockActivity : Activity() {
     }
 
     root.addView(TextView(this).apply {
-      text = "Keine Zeit mehr"
+      text = if (intent?.getStringExtra(EXTRA_REASON) == REASON_SCHOOL) "Unterricht" else "Keine Zeit mehr"
       setTextColor(Color.parseColor("#F8F2EF"))
       setTextSize(TypedValue.COMPLEX_UNIT_SP, 30f)
       typeface = Typeface.DEFAULT_BOLD
@@ -35,7 +35,9 @@ class BlockActivity : Activity() {
     })
     root.addView(TextView(this).apply {
       // Eigene Zeit einer einzelnen App: Tickets helfen hier nicht, erst morgen gibt es neue Zeit.
-      text = if (intent?.getStringExtra(EXTRA_REASON) == REASON_CLOCK)
+      text = if (intent?.getStringExtra(EXTRA_REASON) == REASON_SCHOOL)
+        "Gerade ist Unterricht" + schoolUntilText() + ".\nAlle Apps sind bis dahin gesperrt. Telefon und Notruf gehen immer."
+      else if (intent?.getStringExtra(EXTRA_REASON) == REASON_CLOCK)
         "Die Uhrzeit oder Zeitzone wurde verstellt.\nStelle unter Einstellungen > Datum & Uhrzeit die automatische Uhrzeit wieder ein, dann geht es weiter."
       else if (intent?.getStringExtra(EXTRA_REASON) == REASON_APP_LIMIT)
         "Die eigene Zeit für diese App ist für heute aufgebraucht.\nMorgen geht es weiter. Deine anderen Apps kannst du weiter nutzen. Ein Elternteil kann die Zeit in Keine Zeit mit dem Code verlängern."
@@ -95,6 +97,12 @@ class BlockActivity : Activity() {
     goHome()
   }
 
+  private fun schoolUntilText(): String {
+    val until = intent?.getLongExtra(EXTRA_UNTIL, 0L) ?: 0L
+    if (until <= 0L) return ""
+    return " bis " + java.text.SimpleDateFormat("HH:mm", java.util.Locale.GERMANY).format(java.util.Date(until)) + " Uhr"
+  }
+
   // Die Sperre ist singleInstance: kommt ein neuer Grund (Gesamtzeit / einzelne App), Text neu aufbauen.
   override fun onNewIntent(intent: Intent) {
     super.onNewIntent(intent)
@@ -108,5 +116,7 @@ class BlockActivity : Activity() {
     const val EXTRA_REASON = "keinezeit.reason"
     const val REASON_APP_LIMIT = "appLimit"
     const val REASON_CLOCK = "clock"
+    const val REASON_SCHOOL = "school"
+    const val EXTRA_UNTIL = "keinezeit.until"
   }
 }

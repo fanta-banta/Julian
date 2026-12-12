@@ -326,6 +326,30 @@ describe('Eltern-Bereich', () => {
     await waitFor(() => expect(screen.getByText('Zeit pro App')).toBeTruthy());
   });
 
+  test('Schul-Modus mit festen Schulzeiten einschalten', async () => {
+    await storage.saveParentPassword(PW);
+    const setSchoolBlocks = jest.fn(async (_b: { start: number; end: number }[]) => {});
+    const runtime = makeRuntime({ isLimitReached: async () => false, getUsedMinutes: async () => 5, setSchoolBlocks });
+    await render(wrap(dash(runtime)));
+    await waitFor(() => expect(screen.getByText('Eltern-Bereich öffnen')).toBeTruthy());
+    await fireEvent.press(screen.getByText('Eltern-Bereich öffnen'));
+    await typeCode(PW);
+    await waitFor(() => expect(screen.getByText('Schul-Modus einrichten')).toBeTruthy());
+    await fireEvent.press(screen.getByText('Schul-Modus einrichten'));
+    await fireEvent.press(screen.getByLabelText('Schul-Modus einschalten'));
+    await waitFor(() => expect(screen.getByText('Feste Schulzeiten')).toBeTruthy());
+    await fireEvent.press(screen.getByText('Feste Schulzeiten'));
+    await waitFor(() => expect(screen.getByText('Nächste Sperrzeiten')).toBeTruthy());
+    const blocks = setSchoolBlocks.mock.calls[setSchoolBlocks.mock.calls.length - 1][0];
+    expect(blocks.length).toBeGreaterThan(5);
+    expect(new Date(blocks[0].start).getHours()).toBe(8);
+    expect((await storage.loadSchool()).enabled).toBe(true);
+    await fireEvent.press(screen.getByText('Fertig'));
+    await waitFor(() => expect(screen.getByText('Schul-Modus ändern')).toBeTruthy());
+    await fireEvent.press(screen.getByText('Fertig'));
+    await waitFor(() => expect(screen.getByText('Schule')).toBeTruthy());
+  });
+
   test('4-stelliger Code wird nach 4 Ziffern geprüft', async () => {
     await storage.saveParentPassword('4829');
     await render(wrap(dash(makeRuntime({ isLimitReached: async () => false, getUsedMinutes: async () => 5 }))));

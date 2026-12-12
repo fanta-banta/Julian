@@ -1,3 +1,4 @@
+import { normalizeSchool, SchoolBlock, SchoolSettings } from './logic/school';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import * as SecureStoreNative from 'expo-secure-store';
 import { Platform } from 'react-native';
@@ -16,6 +17,8 @@ const KEYS = {
   parentOptions: 'keinezeit:parentOptions:v1',
   periodLog: 'keinezeit:periodLog:v1',
   lastSeen: 'keinezeit:lastSeen:v1',
+  school: 'keinezeit:school:v1',
+  schoolPlan: 'keinezeit:schoolPlan:v1',
 };
 /** Eltern-Passwort liegt im sicheren Speicher (Keychain / Keystore) */
 const PASSWORD_KEY = 'keinezeit.parentPassword';
@@ -23,6 +26,15 @@ const PASSWORD_KEY = 'keinezeit.parentPassword';
 const DEVICE_SECRET_KEY = 'keinezeit.deviceSecret';
 
 /** Anmeldung beim Freigabe-Server (für welche Eltern-Adresse) */
+export type SchoolPlanCache = {
+  fetchedAt: number;
+  blocks: SchoolBlock[];
+  /** Anzahl Stunden / davon ausgefallen (nur zur Anzeige) */
+  lessons: number;
+  cancelled: number;
+  error?: string;
+  triedAt?: number;
+};
 export type DeviceInfo = { deviceId: string; parentEmail: string };
 
 // Im Browser (Vorschau) gibt es keinen sicheren Speicher; dort reicht der normale Speicher.
@@ -73,6 +85,11 @@ export const storage = {
   loadPeriodLog: () => readJson<PeriodLog>(KEYS.periodLog),
   savePeriodLog: (l: PeriodLog) => writeJson(KEYS.periodLog, l),
   /** Späteste Uhrzeit, die die App je gesehen hat (ms). Erkennt eine zurückgestellte Uhr. */
+  loadSchool: async () => normalizeSchool(await readJson<SchoolSettings>(KEYS.school)),
+  saveSchool: (s: SchoolSettings) => writeJson(KEYS.school, s),
+  /** Zuletzt geladener Stundenplan (damit es auch ohne Internet weiter geht) */
+  loadSchoolPlan: () => readJson<SchoolPlanCache>(KEYS.schoolPlan),
+  saveSchoolPlan: (p: SchoolPlanCache) => writeJson(KEYS.schoolPlan, p),
   loadLastSeen: () => readJson<number>(KEYS.lastSeen),
   saveLastSeen: (ms: number) => writeJson(KEYS.lastSeen, ms),
   /** Nur für den Vorschau-Modus */

@@ -125,6 +125,10 @@ class ScreenTimeAndroidModule : Module() {
       RulesStore.saveAppLimits(context, packages, minutes, extraDay, extraMinutes)
     }
 
+    Function("setSchoolBlocks") { starts: List<Double>, ends: List<Double> ->
+      SchoolGuard.saveBlocks(context, starts, ends)
+    }
+
     Function("setRules") { packages: List<String>, limitMinutes: Int, period: String ->
       RulesStore.saveRules(context, packages, limitMinutes, period)
     }
