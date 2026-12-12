@@ -26,6 +26,7 @@ import { storage } from '../storage';
 import { Button, Card, colors, fonts, Screen, styles, TicketIcons, WarningBox } from '../ui';
 import { Dialog } from '../dialog';
 import { makePlan } from './plan';
+import { effectiveAppLimits } from '../logic/parentOptions';
 import { ParentOptions } from './ParentOptions';
 import { syncRemote } from './remoteSync';
 import { updatePeriod } from './rollover';
@@ -70,7 +71,7 @@ export function Dashboard({
       // nächster Versuch beim nächsten Aktualisieren
     }
     const options = await storage.loadParentOptions();
-    setAppLimits(options.appLimits);
+    setAppLimits(effectiveAppLimits(options, current));
     const t = normalizeTickets(await storage.loadTickets(), current);
     const c = await storage.loadCredits();
     setTickets(t);
@@ -237,7 +238,7 @@ export function Dashboard({
     );
   }
 
-  const limitFor = (id: string) => appLimits.find((l) => l.id === id)?.minutes;
+  const limitFor = (id: string) => appLimits.find((l) => l.id === id);
   const maxUsage = Math.max(1, ...(usage ?? []).map((u) => u.minutes));
 
   return (
@@ -348,7 +349,12 @@ export function Dashboard({
                   <View style={local.usageBar}>
                     <View style={[local.usageFill, { width: `${Math.round((u.minutes / maxUsage) * 100)}%` }]} />
                   </View>
-                  {cap != null && <Text style={local.usageCap}>Eigene Zeit: {formatMinutesDe(cap)} pro Tag</Text>}
+                  {cap != null && (
+                    <Text style={local.usageCap}>
+                      Eigene Zeit: {formatMinutesDe(cap.minutes)} pro Tag
+                      {cap.extraToday ? `, heute +${formatMinutesDe(cap.extraToday)}` : ''}
+                    </Text>
+                  )}
                 </View>
               );
             })}

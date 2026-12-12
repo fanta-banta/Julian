@@ -105,8 +105,8 @@ class ScreenTimeAndroidModule : Module() {
       }
     }
 
-    Function("setAppLimits") { packages: List<String>, minutes: List<Int> ->
-      RulesStore.saveAppLimits(context, packages, minutes)
+    Function("setAppLimits") { packages: List<String>, minutes: List<Int>, extraDay: String, extraMinutes: List<Int> ->
+      RulesStore.saveAppLimits(context, packages, minutes, extraDay, extraMinutes)
     }
 
     Function("setRules") { packages: List<String>, limitMinutes: Int, period: String ->

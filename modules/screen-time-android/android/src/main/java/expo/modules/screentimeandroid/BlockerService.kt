@@ -89,7 +89,9 @@ class BlockerService : Service() {
     if (!block && appLimits.isNotEmpty()) {
       dayTracker.update(RulesStore.startOfPeriodMillis("day"), now)
       val fg = dayTracker.foregroundPackage()
-      val limit = if (fg != null) appLimits[fg] else null
+      val base = if (fg != null) appLimits[fg] else null
+      // plus Verlängerung, die ein Elternteil heute mit dem Code freigegeben hat
+      val limit = if (fg != null && base != null) base + (RulesStore.loadAppExtraToday(this)[fg] ?: 0) else null
       if (fg != null && limit != null && dayTracker.usedMillis(setOf(fg), now) >= limit * 60_000L) {
         block = true
         reason = BlockActivity.REASON_APP_LIMIT

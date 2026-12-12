@@ -1,4 +1,5 @@
 import type { AppLimit } from '../platform/types';
+import { dateKey } from './rules';
 
 /**
  * Eltern-Optionen: jederzeit mit dem Bildschirmcode änderbar,
@@ -9,14 +10,40 @@ export type ParentOptions = {
   rollover: boolean;
   /** Eigene Tageslimits für einzelne Apps */
   appLimits: AppLimit[];
+  /** Verlängerung der eigenen App-Zeit, gilt nur an diesem Tag (App-Id -> Minuten) */
+  appExtra?: { dayKey: string; minutes: Record<string, number> };
 };
+
+/** Minuten, um die ein Elternteil die eigene Zeit dieser App heute verlängert hat */
+export function appExtraToday(o: ParentOptions, id: string, now: Date): number {
+  return o.appExtra && o.appExtra.dayKey === dateKey(now) ? o.appExtra.minutes[id] ?? 0 : 0;
+}
+
+/** Verlängert die eigene Zeit einer App für heute (zählt zu früheren Verlängerungen von heute dazu) */
+export function addAppExtra(o: ParentOptions, id: string, minutes: number, now: Date): ParentOptions {
+  const key = dateKey(now);
+  const current = o.appExtra && o.appExtra.dayKey === key ? o.appExtra.minutes : {};
+  return { ...o, appExtra: { dayKey: key, minutes: { ...current, [id]: (current[id] ?? 0) + minutes } } };
+}
+
+/** Was das System durchsetzen soll: eigene App-Zeiten inklusive der Verlängerung von heute */
+export function effectiveAppLimits(o: ParentOptions, now: Date): AppLimit[] {
+  return o.appLimits.map((l) => ({ ...l, extraToday: appExtraToday(o, l.id, now) }));
+}
+
+/** Minuten, um die ein Elternteil die eigene App-Zeit verlängern kann */
+export const APP_EXTRA_OPTIONS = [15, 30, 60];
 
 export const DEFAULT_PARENT_OPTIONS: ParentOptions = { rollover: false, appLimits: [] };
 
 export const APP_LIMIT_OPTIONS = [15, 30, 45, 60, 90, 120];
 
 export function normalizeParentOptions(o: Partial<ParentOptions> | null | undefined): ParentOptions {
+  const extra = o?.appExtra;
   return {
+    ...(extra && typeof extra.dayKey === 'string' && extra.minutes && typeof extra.minutes === 'object'
+      ? { appExtra: { dayKey: extra.dayKey, minutes: extra.minutes } }
+      : {}),
     rollover: !!o?.rollover,
     appLimits: Array.isArray(o?.appLimits)
       ? o!.appLimits.filter((l) => l && typeof l.id === 'string' && l.minutes > 0)

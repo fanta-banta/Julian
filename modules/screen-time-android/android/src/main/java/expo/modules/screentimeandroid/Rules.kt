@@ -33,6 +33,8 @@ object RulesStore {
   private const val KEY_BONUS_MINUTES = "bonusMinutes"
   private const val KEY_ENABLED = "enabled"
   private const val KEY_APP_LIMITS = "appLimits"
+  private const val KEY_APP_EXTRA = "appExtra"
+  private const val KEY_APP_EXTRA_DAY = "appExtraDay"
 
   private fun prefs(context: Context) =
     context.applicationContext.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
@@ -75,13 +77,25 @@ object RulesStore {
   }
 
   /** Eigene Tageslimits pro App (Paket -> Minuten), von den Eltern gesetzt */
-  fun saveAppLimits(context: Context, packages: List<String>, minutes: List<Int>) {
+  fun saveAppLimits(context: Context, packages: List<String>, minutes: List<Int>, extraDay: String, extraMinutes: List<Int>) {
     val entries = packages.zip(minutes).filter { it.second > 0 }.map { "${it.first}|${it.second}" }.toSet()
-    prefs(context).edit().putStringSet(KEY_APP_LIMITS, entries).apply()
+    val extras = packages.zip(extraMinutes).filter { it.second > 0 }.map { "${it.first}|${it.second}" }.toSet()
+    prefs(context).edit()
+      .putStringSet(KEY_APP_LIMITS, entries)
+      .putStringSet(KEY_APP_EXTRA, extras)
+      .putString(KEY_APP_EXTRA_DAY, extraDay)
+      .apply()
   }
 
-  fun loadAppLimits(context: Context): Map<String, Int> {
-    val raw = prefs(context).getStringSet(KEY_APP_LIMITS, null) ?: return emptyMap()
+  /** Verlängerungen der eigenen App-Zeit, die ein Elternteil für HEUTE freigegeben hat (Paket -> Minuten) */
+  fun loadAppExtraToday(context: Context): Map<String, Int> {
+    val p = prefs(context)
+    if (p.getString(KEY_APP_EXTRA_DAY, null) != periodKey("day")) return emptyMap()
+    return parsePairs(p.getStringSet(KEY_APP_EXTRA, null))
+  }
+
+  private fun parsePairs(raw: Set<String>?): Map<String, Int> {
+    if (raw == null) return emptyMap()
     val out = HashMap<String, Int>()
     for (entry in raw) {
       val i = entry.lastIndexOf('|')
@@ -91,6 +105,8 @@ object RulesStore {
     }
     return out
   }
+
+  fun loadAppLimits(context: Context): Map<String, Int> = parsePairs(prefs(context).getStringSet(KEY_APP_LIMITS, null))
 
   fun setEnabled(context: Context, enabled: Boolean) {
     prefs(context).edit().putBoolean(KEY_ENABLED, enabled).apply()

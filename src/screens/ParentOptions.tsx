@@ -2,7 +2,11 @@ import React, { useEffect, useState } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { Dialog } from '../dialog';
 import {
+  addAppExtra,
+  APP_EXTRA_OPTIONS,
   APP_LIMIT_OPTIONS,
+  appExtraToday,
+  effectiveAppLimits,
   DEFAULT_PARENT_OPTIONS,
   ParentOptions as Options,
   removeAppLimit,
@@ -24,6 +28,9 @@ export function ParentOptions({ runtime, settings, onClose }: { runtime: Runtime
   const [pick, setPick] = useState<AppSelection | null>(null);
   const [minutes, setMinutes] = useState(30);
   const [saving, setSaving] = useState(false);
+  /** App, deren eigene Zeit gerade verlängert wird */
+  const [extending, setExtending] = useState<string | null>(null);
+  const [extra, setExtra] = useState(APP_EXTRA_OPTIONS[0]);
   const weekly = settings.mode === 'weekly';
   const name = settings.childName?.trim() || 'dein Kind';
   const supported = adapter.supportsAppDetails;
@@ -36,7 +43,7 @@ export function ParentOptions({ runtime, settings, onClose }: { runtime: Runtime
     setSaving(true);
     try {
       await storage.saveParentOptions(next);
-      await adapter.setAppLimits(next.appLimits);
+      await adapter.setAppLimits(effectiveAppLimits(next, new Date()));
       setOptions(next);
       return true;
     } catch (e: any) {
@@ -120,24 +127,54 @@ export function ParentOptions({ runtime, settings, onClose }: { runtime: Runtime
         {options.appLimits.length === 0 ? (
           supported && <Text style={[styles.muted, local.empty]}>Noch keine eigenen Zeiten.</Text>
         ) : (
-          options.appLimits.map((l) => (
-            <View key={l.id} style={local.row}>
-              <View style={local.rowMain}>
-                <Text style={local.rowLabel} numberOfLines={1}>
-                  {l.label}
-                </Text>
-                <Text style={styles.muted}>{formatMinutesDe(l.minutes)} pro Tag</Text>
+          options.appLimits.map((l) => {
+            const extraToday = appExtraToday(options, l.id, new Date());
+            return (
+              <View key={l.id} style={local.item}>
+                <View style={local.row}>
+                  <View style={local.rowMain}>
+                    <Text style={local.rowLabel} numberOfLines={1}>
+                      {l.label}
+                    </Text>
+                    <Text style={styles.muted}>
+                      {formatMinutesDe(l.minutes)} pro Tag
+                      {extraToday > 0 ? `, heute +${formatMinutesDe(extraToday)}` : ''}
+                    </Text>
+                  </View>
+                  <Pressable
+                    accessibilityRole="button"
+                    accessibilityLabel={`Zeit für ${l.label} heute verlängern`}
+                    onPress={() => setExtending(extending === l.id ? null : l.id)}
+                    style={local.remove}
+                  >
+                    <Text style={local.extendText}>Verlängern</Text>
+                  </Pressable>
+                  <Pressable
+                    accessibilityRole="button"
+                    accessibilityLabel={`Zeit für ${l.label} entfernen`}
+                    onPress={() => save({ ...options, appLimits: removeAppLimit(options.appLimits, l.id) })}
+                    style={local.remove}
+                  >
+                    <Text style={local.removeText}>Entfernen</Text>
+                  </Pressable>
+                </View>
+                {extending === l.id && (
+                  <View style={local.extend}>
+                    <Text style={styles.muted}>Nur für heute. Morgen gilt wieder die normale Zeit.</Text>
+                    <Chips options={APP_EXTRA_OPTIONS} value={extra} onChange={setExtra} format={(m) => `+${formatMinutesDe(m)}`} />
+                    <Button
+                      label={`${l.label} heute +${formatMinutesDe(extra)}`}
+                      variant="secondary"
+                      loading={saving}
+                      onPress={async () => {
+                        if (await save(addAppExtra(options, l.id, extra, new Date()))) setExtending(null);
+                      }}
+                    />
+                  </View>
+                )}
               </View>
-              <Pressable
-                accessibilityRole="button"
-                accessibilityLabel={`Zeit für ${l.label} entfernen`}
-                onPress={() => save({ ...options, appLimits: removeAppLimit(options.appLimits, l.id) })}
-                style={local.remove}
-              >
-                <Text style={local.removeText}>Entfernen</Text>
-              </Pressable>
-            </View>
-          ))
+            );
+          })
         )}
         {supported && <Button label="Zeit für eine App festlegen" variant="secondary" onPress={() => setAdding(true)} />}
       </Card>
@@ -152,14 +189,10 @@ const local = StyleSheet.create({
   note: { marginTop: 8, marginBottom: 12 },
   empty: { marginBottom: 14 },
   pickTitle: { fontFamily: fonts.medium, color: colors.text, fontSize: 14 },
-  row: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 12,
-    paddingVertical: 10,
-    borderBottomWidth: StyleSheet.hairlineWidth,
-    borderBottomColor: colors.line,
-  },
+  item: { borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: colors.line, marginBottom: 4 },
+  row: { flexDirection: 'row', alignItems: 'center', gap: 4, paddingVertical: 10 },
+  extend: { paddingBottom: 12, gap: 10 },
+  extendText: { fontFamily: fonts.medium, color: colors.text, fontSize: 14 },
   rowMain: { flex: 1 },
   rowLabel: { fontFamily: fonts.medium, color: colors.text, fontSize: 15 },
   remove: { paddingVertical: 6, paddingHorizontal: 10 },

@@ -95,6 +95,8 @@ export const screenTime: ScreenTimeAdapter = {
     native.setAppLimits(
       limits.map((l) => l.id),
       limits.map((l) => l.minutes),
+      periodKey('daily', new Date()),
+      limits.map((l) => l.extraToday ?? 0),
     );
     native.startEnforcement();
   },

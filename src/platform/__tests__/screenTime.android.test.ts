@@ -79,8 +79,11 @@ describe('Android', () => {
     expect(await screenTime.getPreviousPeriodUsedMinutes(plan)).toBe(33);
     const [, start, end] = mockNative.getUsedMinutesBetween.mock.calls[0] as [string[], number, number];
     expect(end - start).toBeGreaterThan(22 * 3600000);
-    await screenTime.setAppLimits([{ id: 'com.x', label: 'X', minutes: 30 }]);
-    expect(mockNative.setAppLimits).toHaveBeenCalledWith(['com.x'], [30]);
+    await screenTime.setAppLimits([
+      { id: 'com.x', label: 'X', minutes: 30, extraToday: 15 },
+      { id: 'com.y', label: 'Y', minutes: 60 },
+    ]);
+    expect(mockNative.setAppLimits).toHaveBeenCalledWith(['com.x', 'com.y'], [30, 60], periodKey('daily', new Date()), [15, 0]);
   });
 
   test('vorheriger Zeitraum: gestern bzw. letzte Woche', () => {

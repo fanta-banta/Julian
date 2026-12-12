@@ -91,6 +91,7 @@ describe('Einrichtung', () => {
   test('kompletter Ablauf mit Eltern, Wochenguthaben und Ausnahmen', async () => {
     const runtime = makeRuntime({});
     const applyRules = jest.spyOn(runtime.adapter, 'applyRules');
+    const setAppLimitsSpy = jest.spyOn(runtime.adapter, 'setAppLimits');
     const onDone = jest.fn<(s: Settings, pw: string) => void>();
     const alert = jest.spyOn(Dialog, 'alert');
     await render(wrap(<Onboarding runtime={runtime} onDone={onDone} />));
@@ -188,6 +189,7 @@ describe('Einrichtung', () => {
     expect(settings.exceptions?.packages).toEqual(['YouTube']);
     expect(new Date(settings.lockedUntil).getDay()).toBe(1); // Montag
     expect((await storage.loadParentOptions()).appLimits).toEqual([{ id: 'Instagram', label: 'Instagram', minutes: 30 }]);
+    expect(setAppLimitsSpy).toHaveBeenLastCalledWith([{ id: 'Instagram', label: 'Instagram', minutes: 30, extraToday: 0 }]);
     const plan = applyRules.mock.calls[0][0] as EnforcementPlan;
     expect(plan).toMatchObject({ mode: 'weekly', limitMinutes: 450, bonusMinutes: 0 });
   });
@@ -308,10 +310,17 @@ describe('Eltern-Bereich', () => {
     await fireEvent.press(screen.getByText('45 Min.'));
     await fireEvent.press(screen.getByText('Zeit speichern (1 App)'));
     await waitFor(() => expect(screen.getByText('45 Min. pro Tag')).toBeTruthy());
-    expect(setAppLimits).toHaveBeenLastCalledWith([{ id: 'YouTube', label: 'YouTube', minutes: 45 }]);
+    expect(setAppLimits).toHaveBeenLastCalledWith([{ id: 'YouTube', label: 'YouTube', minutes: 45, extraToday: 0 }]);
+
+    // Eigene App-Zeit nur heute verlängern (der Bereich ist schon mit dem Code geöffnet)
+    await fireEvent.press(screen.getByLabelText('Zeit für YouTube heute verlängern'));
+    await fireEvent.press(screen.getByText('+30 Min.'));
+    await fireEvent.press(screen.getByText('YouTube heute +30 Min.'));
+    await waitFor(() => expect(screen.getByText('45 Min. pro Tag, heute +30 Min.')).toBeTruthy());
+    expect(setAppLimits).toHaveBeenLastCalledWith([{ id: 'YouTube', label: 'YouTube', minutes: 45, extraToday: 30 }]);
 
     await fireEvent.press(screen.getByLabelText('Zeit für YouTube entfernen'));
-    await waitFor(() => expect(screen.queryByText('45 Min. pro Tag')).toBeNull());
+    await waitFor(() => expect(screen.queryByText('45 Min. pro Tag, heute +30 Min.')).toBeNull());
     expect(setAppLimits).toHaveBeenLastCalledWith([]);
     await fireEvent.press(screen.getByText('Fertig'));
     await waitFor(() => expect(screen.getByText('Zeit pro App')).toBeTruthy());

@@ -2,6 +2,21 @@
 
 Hier steht jede Änderung, damit du nachvollziehen kannst, was gemacht wurde. Die neuesten stehen oben.
 
+## 12.12.2026, eigene App-Zeit verlängern (deine Antwort: ja, aber nur mit Code)
+
+- Im Eltern-Bereich (nur mit Bildschirmcode) hat jede App mit eigener Zeit jetzt den Knopf **„Verlängern“**.
+  Dort wählt ein Elternteil +15 Min., +30 Min. oder +1 Std. Die Verlängerung gilt **nur heute**, morgen gilt
+  wieder die normale Zeit. Mehrere Verlängerungen am selben Tag zählen zusammen.
+- In der Liste und auf der Übersicht unter „Zeit pro App“ steht dann z. B. „30 Min. pro Tag, heute +15 Min.“.
+- Android: Der Hintergrunddienst rechnet die Verlängerung von heute zur eigenen App-Zeit dazu. Der Sperrbildschirm
+  sagt jetzt auch, dass ein Elternteil die Zeit mit dem Code verlängern kann.
+- Im Notfall-Bildschirm steht ein Hinweis, wo Eltern die eigene Zeit einer App verlängern.
+- Tickets verlängern die eigene App-Zeit weiterhin nicht (nur die gemeinsame Zeit).
+- Dateien: parentOptions.ts, ParentOptions.tsx, Dashboard.tsx, Emergency.tsx, Onboarding.tsx,
+  screenTime.android.ts, Rules.kt, BlockerService.kt, BlockActivity.kt, ScreenTimeAndroidModule.kt.
+- Neue Tests: Verlängerung gilt nur heute und zählt zusammen, Ablauf im Eltern-Bereich, Übergabe an Android.
+  Jetzt 62 Tests, alle grün. Android-Code erneut gegen Android 15 übersetzt: ohne Fehler.
+
 ## 12.12.2026, Testlauf (während du im Gym warst)
 
 **Was ich getestet habe**
@@ -29,7 +44,7 @@ Hier steht jede Änderung, damit du nachvollziehen kannst, was gemacht wurde. Di
 
 **Was mir aufgefallen ist, aber eine Entscheidung von dir braucht (nicht geändert)**
 - Ist die eigene Zeit einer App aufgebraucht (z. B. TikTok 30 Min.), können weder Tickets noch die Eltern
-  (Notfallknopf) diese App für heute wieder freigeben. Soll Eltern-Zeit auch eigene App-Zeiten verlängern?
+  (Notfallknopf) diese App für heute wieder freigeben. → Erledigt, siehe oben.
 - In der Zusammenfassung stehen unter „Begrenzte Apps“ auch Apps, die danach als Ausnahme gewählt wurden
   (sie stehen zusätzlich unter „Ohne Limit“). Das ist richtig, liest sich aber doppelt.
 

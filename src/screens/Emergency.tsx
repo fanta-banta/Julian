@@ -245,6 +245,12 @@ export function Emergency({
         <Text style={[styles.muted, local.mb]}>Mit dem Bildschirmcode. Die Zeit gilt bis zum Ende {until}.</Text>
         <Chips options={PARENT_MINUTE_OPTIONS} value={minutes} onChange={setMinutes} format={formatMinutesDe} />
         <Button label={`${formatMinutesDe(minutes)} hinzufügen`} variant="secondary" onPress={start} loading={busy} />
+        {runtime.adapter.supportsAppDetails && (
+          <Text style={[styles.muted, local.mb]}>
+            Ist nur die eigene Zeit einer einzelnen App aufgebraucht, kann ein Elternteil sie auf der Übersicht unter
+            „Zeit für einzelne Apps festlegen“ mit dem Code verlängern.
+          </Text>
+        )}
       </Card>
     </Screen>
   );

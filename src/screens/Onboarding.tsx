@@ -1,7 +1,7 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import { AppState, Pressable, StyleSheet, Text, View } from 'react-native';
 import { CODE_LENGTH, CODE_LENGTH_OPTIONS, isValidCode } from '../logic/parentCode';
-import { APP_LIMIT_OPTIONS, upsertAppLimits } from '../logic/parentOptions';
+import { APP_LIMIT_OPTIONS, effectiveAppLimits, upsertAppLimits } from '../logic/parentOptions';
 import { storage } from '../storage';
 import {
   AppSelection,
@@ -628,8 +628,9 @@ function ConfirmStep({
       });
       // Eigene Zeiten für einzelne Apps (Eltern-Option, später im Eltern-Bereich änderbar)
       const options = await storage.loadParentOptions();
-      await storage.saveParentOptions({ ...options, appLimits });
-      await runtime.adapter.setAppLimits(appLimits);
+      const nextOptions = { ...options, appLimits };
+      await storage.saveParentOptions(nextOptions);
+      await runtime.adapter.setAppLimits(effectiveAppLimits(nextOptions, now));
       await onDone(settings, code);
     } catch (e: any) {
       setSaving(false);

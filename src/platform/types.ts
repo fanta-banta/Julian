@@ -59,7 +59,13 @@ export interface ScreenTimeAdapter {
 export type AppUsage = { id: string; label: string; minutes: number };
 
 /** Tageslimit für eine einzelne App, von den Eltern gesetzt */
-export type AppLimit = { id: string; label: string; minutes: number };
+export type AppLimit = {
+  id: string;
+  label: string;
+  minutes: number;
+  /** Nur heute: zusätzliche Minuten, die ein Elternteil mit dem Code freigegeben hat */
+  extraToday?: number;
+};
 
 export type AppPickerProps = {
   value: AppSelection | null;

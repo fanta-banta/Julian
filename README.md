@@ -10,7 +10,8 @@ Expo-App (SDK 58, React Native, TypeScript), die die Bildschirmzeit junger Mensc
 - Tickets: 1–7 pro Woche, je 5–30 Minuten (Standard 3 × 10), einlösbar wenn die Zeit aufgebraucht ist.
   Die Minuten landen auf dem Zeit-Konto und laufen nur, solange eine begrenzte App offen ist
 - Übersicht: verbraucht / Zeit-Konto / gesamt, Zeit pro App (Android)
-- Eigene Zeit für einzelne Apps (Android): bei der Einrichtung oder später im Eltern-Bereich
+- Eigene Zeit für einzelne Apps (Android): bei der Einrichtung oder später im Eltern-Bereich; dort mit dem Code
+  auch nur für heute verlängerbar (+15 Min. / +30 Min. / +1 Std.)
 - Eltern-Bereich (nur mit Code, jederzeit): eigene Zeit für einzelne Apps, ungenutzte Zeit auf den nächsten
   Tag / die nächste Woche übertragen (höchstens ein ganzes Limit, Android)
 - Hinweis vor dem Bestätigen: Änderungen erst nach Ablauf der folgenden Woche (danach nur mit dem Bildschirmcode der Eltern)
@@ -44,7 +45,7 @@ zu installieren und zu testen. Für den Play Store muss die Nutzung dieser Berec
 ## Befehle
 ```bash
 npm install
-npm test                 # 61 automatische Tests (App)
+npm test                 # 62 automatische Tests (App)
 npx deno test supabase/functions/keinezeit/handler.test.ts   # 5 Tests (Server)
 npm run typecheck        # Typprüfung
 npx expo start           # Vorschau in Expo Go

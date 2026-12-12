@@ -23,7 +23,8 @@ type ScreenTimeAndroidNative = {
   /** Genutzte Minuten zwischen zwei Zeitpunkten (ms); -1 ohne Nutzungszugriff */
   getUsedMinutesBetween(packages: string[], startMillis: number, endMillis: number): Promise<number>;
   /** Eigene Tageslimits pro App */
-  setAppLimits(packages: string[], minutes: number[]): void;
+  /** extraDayKey/extraMinutes: Verlängerung nur für diesen Tag (yyyy-MM-dd) */
+  setAppLimits(packages: string[], minutes: number[], extraDayKey: string, extraMinutes: number[]): void;
   startEnforcement(): void;
   stopEnforcement(): void;
 };
