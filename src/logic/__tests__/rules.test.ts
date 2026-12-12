@@ -1,5 +1,6 @@
 import { describe, expect, test } from '@jest/globals';
 import {
+  ticketConfig,
   isValidEmail,
   allowedMinutesToday,
   bonusMinutesToday,
@@ -164,7 +165,41 @@ describe('Tickets', () => {
     expect(ticketsLeft(state, new Date(2026, 11, 13, 23, 59))).toBe(0);
     const mon = new Date(2026, 11, 14, 0, 0);
     expect(ticketsLeft(state, mon)).toBe(3);
-    expect(normalizeTickets(state, mon)).toEqual({ weekKey: '2026-12-14', usedOn: [] });
+    expect(normalizeTickets(state, mon)).toEqual({ weekKey: '2026-12-14', usedOn: [], minutes: [] });
+  });
+});
+
+describe('Eigene Ticket-Einstellung', () => {
+  const cfg = { perWeek: 5, minutes: 15 };
+
+  test('Anzahl und Minuten werden gespeichert und geprüft', () => {
+    const s = createSettings(input({ ticketsPerWeek: 5, ticketMinutes: 15 }), wed);
+    expect(ticketConfig(s)).toEqual(cfg);
+    expect(() => createSettings(input({ ticketsPerWeek: 0 }), wed)).toThrow();
+    expect(() => createSettings(input({ ticketMinutes: 7 }), wed)).toThrow();
+    // Alte Einstellungen ohne Angabe: 3 × 10 Min.
+    expect(ticketConfig({})).toEqual({ perWeek: 3, minutes: 10 });
+  });
+
+  test('5 Tickets à 15 Minuten', () => {
+    let state: TicketState | null = null;
+    for (let i = 0; i < 5; i++) {
+      const r = redeemTicket(state, wed, true, cfg);
+      expect(r.ok).toBe(true);
+      if (r.ok) state = r.state;
+    }
+    expect(ticketsLeft(state, wed, 5)).toBe(0);
+    expect(redeemTicket(state, wed, true, cfg)).toEqual({ ok: false, reason: 'none-left' });
+    expect(bonusMinutesForPeriod('daily', state, null, wed)).toBe(75);
+    expect(bonusMinutesForPeriod('weekly', state, null, wed)).toBe(75);
+  });
+
+  test('ältere Ticket-Daten ohne Minuten zählen 10 Minuten', () => {
+    const old: TicketState = { weekKey: '2026-12-07', usedOn: ['2026-12-09'] };
+    expect(bonusMinutesForPeriod('daily', old, null, wed)).toBe(10);
+    const r = redeemTicket(old, wed, true, cfg);
+    expect(r.ok && r.state.minutes).toEqual([10, 15]);
+    expect(r.ok && bonusMinutesForPeriod('daily', r.state, null, wed)).toBe(25);
   });
 });
 

@@ -199,17 +199,29 @@ export function CheckDot({ on, size = 22 }: { on: boolean; size?: number }) {
 }
 
 /** Tickets als kleine Eintrittskarten mit seitlichen Kerben */
-export function TicketIcons({ left, total, on = 'card' }: { left: number; total: number; on?: 'card' | 'bg' }) {
+export function TicketIcons({
+  left,
+  total,
+  minutes = 10,
+  on = 'card',
+}: {
+  left: number;
+  total: number;
+  minutes?: number;
+  on?: 'card' | 'bg';
+}) {
   const notchColor = on === 'bg' ? colors.bg : colors.card;
+  // Ab 5 Tickets in zwei Reihen, damit jedes Ticket lesbar bleibt
+  const wrap = total > 4;
   return (
     <View style={styles.tickets} accessibilityLabel={`${left} von ${total} Tickets übrig`}>
       {Array.from({ length: total }, (_, i) => {
         const used = i >= left;
         return (
-          <View key={i} style={[styles.ticket, used && styles.ticketUsed]}>
+          <View key={i} style={[styles.ticket, wrap && styles.ticketWrapped, used && styles.ticketUsed]}>
             {!used && <View style={[styles.notch, styles.notchLeft, { backgroundColor: notchColor }]} />}
             {!used && <View style={[styles.notch, styles.notchRight, { backgroundColor: notchColor }]} />}
-            <Text style={[styles.ticketValue, used && styles.ticketTextUsed]}>+10</Text>
+            <Text style={[styles.ticketValue, used && styles.ticketTextUsed]}>+{minutes}</Text>
             <Text style={[styles.ticketUnit, used && styles.ticketTextUsed]}>{used ? 'genutzt' : 'Minuten'}</Text>
           </View>
         );
@@ -313,7 +325,7 @@ export const styles = StyleSheet.create({
   dot: { borderWidth: 1.5, borderColor: colors.line, alignItems: 'center', justifyContent: 'center' },
   dotOn: { backgroundColor: colors.primary, borderColor: colors.primary },
   dotMark: { color: colors.onPrimary, fontFamily: fonts.semibold, marginTop: -1 },
-  tickets: { flexDirection: 'row', gap: 10, marginVertical: 10 },
+  tickets: { flexDirection: 'row', flexWrap: 'wrap', gap: 10, marginVertical: 10 },
   ticket: {
     flex: 1,
     backgroundColor: colors.beige,
@@ -322,6 +334,7 @@ export const styles = StyleSheet.create({
     alignItems: 'center',
     overflow: 'hidden',
   },
+  ticketWrapped: { flexGrow: 0, flexShrink: 0, flexBasis: '22%' },
   ticketUsed: { backgroundColor: 'transparent', borderWidth: 1, borderColor: colors.line, borderStyle: 'dashed' },
   notch: { position: 'absolute', top: '50%', width: 14, height: 14, borderRadius: 7, marginTop: -7 },
   notchLeft: { left: -7 },

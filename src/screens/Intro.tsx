@@ -70,8 +70,8 @@ const SLIDES = [
   },
   {
     art: ArtTickets,
-    title: 'Drei Tickets pro Woche.',
-    text: 'Für Tage, an denen es knapp wird: Jedes Ticket bringt dir zehn Minuten extra.',
+    title: 'Tickets für knappe Tage.',
+    text: 'Jedes Ticket bringt dir extra Zeit. Wie viele es pro Woche gibt und wie lang sie sind, legt ihr selbst fest.',
   },
   {
     art: ArtParents,

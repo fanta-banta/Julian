@@ -14,6 +14,8 @@ import {
   LIMIT_RANGE,
   Mode,
   Settings,
+  TICKET_COUNT_OPTIONS,
+  TICKET_MINUTE_OPTIONS,
   TICKET_MINUTES,
   TICKETS_PER_WEEK,
 } from '../logic/rules';
@@ -49,6 +51,8 @@ export function Onboarding({
   const [selection, setSelection] = useState<AppSelection | null>(initial?.selection ?? (demo ? DEMO_SELECTION : null));
   const [exceptions, setExceptions] = useState<AppSelection | null>(initial?.exceptions ?? null);
   const [limit, setLimit] = useState<number>(initial?.limitMinutes ?? LIMIT_RANGE.daily.initial);
+  const [ticketCount, setTicketCount] = useState<number>(initial?.ticketsPerWeek ?? TICKETS_PER_WEEK);
+  const [ticketMinutes, setTicketMinutes] = useState<number>(initial?.ticketMinutes ?? TICKET_MINUTES);
 
   const index = ORDER.indexOf(step);
   const next = () => setStep(ORDER[Math.min(index + 1, ORDER.length - 1)]);
@@ -204,12 +208,13 @@ export function Onboarding({
         </Screen>
       );
 
-    case 'tickets':
+    case 'tickets': {
+      const word = ticketCount === 1 ? 'Ticket' : 'Tickets';
       return (
         <Screen
           {...common}
-          title={`Du bekommst ${TICKETS_PER_WEEK} Tickets`}
-          subtitle="Für Tage, an denen es mal nicht reicht."
+          title={`Du bekommst ${ticketCount} ${word}`}
+          subtitle="Für Tage, an denen es mal nicht reicht. Ihr legt selbst fest, wie viele und wie lang."
           footer={
             <>
               <Button label="Verstanden, weiter" onPress={next} />
@@ -217,23 +222,34 @@ export function Onboarding({
             </>
           }
         >
-          <TicketIcons left={TICKETS_PER_WEEK} total={TICKETS_PER_WEEK} on="bg" />
+          <TicketIcons left={ticketCount} total={ticketCount} minutes={ticketMinutes} on="bg" />
           <Card>
-            <Text style={styles.text}>
-              • Jede Woche hast du {TICKETS_PER_WEEK} Tickets.{'\n'}• Ist deine Zeit aufgebraucht, kannst du ein Ticket
-              einlösen und bekommst {TICKET_MINUTES} Minuten extra.{'\n'}• Du entscheidest selbst, wie du die Tickets auf
-              die Woche verteilst.{'\n'}• Am Montag gibt es wieder {TICKETS_PER_WEEK} neue. Nicht genutzte Tickets
-              verfallen.
-            </Text>
+            <Text style={local.pickTitle}>Wie viele Tickets pro Woche?</Text>
+            <Chips
+              options={TICKET_COUNT_OPTIONS}
+              value={ticketCount}
+              onChange={setTicketCount}
+              format={(n) => String(n)}
+            />
+            <Text style={local.pickTitle}>Wie viel Zeit pro Ticket?</Text>
+            <Chips
+              options={TICKET_MINUTE_OPTIONS}
+              value={ticketMinutes}
+              onChange={setTicketMinutes}
+              format={(m) => `${m} Min.`}
+            />
           </Card>
           <Card>
             <Text style={styles.text}>
-              Im echten Notfall gibt es den Notfallknopf: Er schickt deinen Eltern eine E-Mail, und sie können dir
-              Zeit überweisen.
+              • Jede Woche hast du {ticketCount} {word}.{'\n'}• Ist deine Zeit aufgebraucht, kannst du ein Ticket
+              einlösen und bekommst {ticketMinutes} Minuten extra.{'\n'}• Du entscheidest selbst, wie du die Tickets
+              auf die Woche verteilst.{'\n'}• Am Montag gibt es wieder {ticketCount} neue. Nicht genutzte Tickets
+              verfallen.
             </Text>
           </Card>
         </Screen>
       );
+    }
 
     case 'confirm':
       return (
@@ -244,6 +260,8 @@ export function Onboarding({
           selection={selection!}
           exceptions={exceptions}
           code={code}
+          ticketCount={ticketCount}
+          ticketMinutes={ticketMinutes}
           parentEmail={parentEmail}
           childName={childName}
           limit={limit}
@@ -436,6 +454,8 @@ function ConfirmStep({
   selection,
   exceptions,
   code,
+  ticketCount,
+  ticketMinutes,
   parentEmail,
   childName,
   limit,
@@ -449,6 +469,8 @@ function ConfirmStep({
   selection: AppSelection;
   exceptions: AppSelection | null;
   code: string;
+  ticketCount: number;
+  ticketMinutes: number;
   parentEmail: string;
   childName: string;
   limit: number;
@@ -465,7 +487,19 @@ function ConfirmStep({
     setSaving(true);
     try {
       const now = new Date();
-      const settings = createSettings({ mode, limitMinutes: limit, selection, exceptions, parentEmail, childName }, now);
+      const settings = createSettings(
+        {
+          mode,
+          limitMinutes: limit,
+          selection,
+          exceptions,
+          parentEmail,
+          childName,
+          ticketsPerWeek: ticketCount,
+          ticketMinutes,
+        },
+        now,
+      );
       await runtime.adapter.applyRules({
         mode: settings.mode,
         limitMinutes: settings.limitMinutes,
@@ -509,7 +543,7 @@ function ConfirmStep({
           ['Begrenzte Apps', selection.summary],
           ['Ohne Limit', exceptions && exceptions.count > 0 ? exceptions.summary : 'keine'],
           [mode === 'weekly' ? 'Wochenguthaben' : 'Tageslimit', `${formatMinutesDe(limit)} ${periodWord(mode)}`],
-          ['Tickets', `${TICKETS_PER_WEEK} pro Woche, je +${TICKET_MINUTES} Min.`],
+          ['Tickets', `${ticketCount} pro Woche, je +${ticketMinutes} Min.`],
           ['Mehr Zeit anfragen bei', parentEmail.trim().toLowerCase()],
           ['Bildschirmcode', 'festgelegt'],
         ].map(([k, v], i) => (
@@ -541,6 +575,7 @@ function ConfirmStep({
 }
 
 const local = StyleSheet.create({
+  pickTitle: { fontFamily: fonts.semibold, fontSize: 15, color: colors.text, marginBottom: 10 },
   codeTitle: { fontFamily: fonts.display, fontSize: 22, color: colors.text, marginTop: 8 },
   codeIntro: { marginTop: 4, marginBottom: 16 },
   codeLabel: { fontFamily: fonts.semibold, fontSize: 16, color: colors.text, textAlign: 'center' },

@@ -12,8 +12,22 @@
  * - Von Eltern überwiesene Zeit gilt bis zum Ende des aktuellen Zeitraums (Tag bzw. Woche).
  */
 
+/** Voreinstellung für Tickets (kann bei der Einrichtung geändert werden) */
 export const TICKETS_PER_WEEK = 3;
 export const TICKET_MINUTES = 10;
+export const TICKET_COUNT_OPTIONS = [1, 2, 3, 4, 5, 6, 7];
+export const TICKET_MINUTE_OPTIONS = [5, 10, 15, 20, 30];
+
+export type TicketConfig = { perWeek: number; minutes: number };
+
+export function isValidTicketConfig(c: TicketConfig): boolean {
+  return TICKET_COUNT_OPTIONS.includes(c.perWeek) && TICKET_MINUTE_OPTIONS.includes(c.minutes);
+}
+
+/** Ticket-Einstellungen; ältere Einstellungen ohne Angabe bekommen 3 × 10 Min. */
+export function ticketConfig(s: { ticketsPerWeek?: number; ticketMinutes?: number }): TicketConfig {
+  return { perWeek: s.ticketsPerWeek ?? TICKETS_PER_WEEK, minutes: s.ticketMinutes ?? TICKET_MINUTES };
+}
 export type Mode = 'daily' | 'weekly';
 
 export const LIMIT_RANGE: Record<Mode, { min: number; max: number; step: number; presets: number[]; initial: number }> = {
@@ -42,6 +56,10 @@ export type Settings = {
   parentEmail: string;
   /** Vorname des Kindes, steht in der E-Mail an die Eltern */
   childName: string;
+  /** Tickets pro Woche (ältere Einstellungen: fehlt = 3) */
+  ticketsPerWeek?: number;
+  /** Minuten pro Ticket (ältere Einstellungen: fehlt = 10) */
+  ticketMinutes?: number;
 
   /** ISO-Zeitpunkt der Bestätigung */
   confirmedAt: string;
@@ -54,6 +72,8 @@ export type TicketState = {
   weekKey: string;
   /** Tage (YYYY-MM-DD), an denen je ein Ticket eingelöst wurde */
   usedOn: string[];
+  /** Minuten je eingelöstem Ticket (gleiche Reihenfolge wie usedOn; fehlt bei älteren Daten = 10) */
+  minutes?: number[];
 };
 
 const pad = (n: number) => String(n).padStart(2, '0');
@@ -93,6 +113,8 @@ export type SettingsInput = {
   exceptions: AppSelection | null;
   parentEmail: string;
   childName: string;
+  ticketsPerWeek?: number;
+  ticketMinutes?: number;
 };
 
 export function isValidEmail(email: string): boolean {
@@ -108,6 +130,10 @@ export function createSettings(input: SettingsInput, now: Date): Settings {
   if (!isValidLimit(limitMinutes, mode)) {
     throw new Error(`Ungültiges Zeitlimit: ${limitMinutes}`);
   }
+  const tickets = ticketConfig(input);
+  if (!isValidTicketConfig(tickets)) {
+    throw new Error('Ungültige Ticket-Einstellung.');
+  }
   if (selection.count < 1) {
     throw new Error('Mindestens eine App muss ausgewählt sein.');
   }
@@ -118,6 +144,8 @@ export function createSettings(input: SettingsInput, now: Date): Settings {
     exceptions: exceptions && exceptions.count > 0 ? exceptions : null,
     parentEmail: input.parentEmail.trim().toLowerCase(),
     childName: input.childName.replace(/\s+/g, ' ').trim().slice(0, 40),
+    ticketsPerWeek: tickets.perWeek,
+    ticketMinutes: tickets.minutes,
     confirmedAt: now.toISOString(),
     lockedUntil: computeLockedUntil(now).toISOString(),
   };
@@ -155,10 +183,12 @@ export function periodEnd(mode: Mode, now: Date): Date {
 }
 
 export function emptyTicketState(now: Date): TicketState {
-  return { weekKey: weekKey(now), usedOn: [] };
+  return { weekKey: weekKey(now), usedOn: [], minutes: [] };
 }
 
-/** Bringt den Ticket-Stand auf die aktuelle Woche (neue Woche = wieder 3 Tickets). */
+const minutesAt = (state: TicketState, i: number) => state.minutes?.[i] ?? TICKET_MINUTES;
+
+/** Bringt den Ticket-Stand auf die aktuelle Woche (neue Woche = wieder alle Tickets). */
 export function normalizeTickets(state: TicketState | null | undefined, now: Date): TicketState {
   if (!state || state.weekKey !== weekKey(now)) {
     return emptyTicketState(now);
@@ -166,8 +196,8 @@ export function normalizeTickets(state: TicketState | null | undefined, now: Dat
   return state;
 }
 
-export function ticketsLeft(state: TicketState | null | undefined, now: Date): number {
-  return Math.max(0, TICKETS_PER_WEEK - normalizeTickets(state, now).usedOn.length);
+export function ticketsLeft(state: TicketState | null | undefined, now: Date, perWeek = TICKETS_PER_WEEK): number {
+  return Math.max(0, perWeek - normalizeTickets(state, now).usedOn.length);
 }
 
 export function ticketsUsedToday(state: TicketState | null | undefined, now: Date): number {
@@ -176,7 +206,15 @@ export function ticketsUsedToday(state: TicketState | null | undefined, now: Dat
 }
 
 export function bonusMinutesToday(state: TicketState | null | undefined, now: Date): number {
-  return ticketsUsedToday(state, now) * TICKET_MINUTES;
+  const t = normalizeTickets(state, now);
+  const today = dateKey(now);
+  return t.usedOn.reduce((sum, d, i) => (d === today ? sum + minutesAt(t, i) : sum), 0);
+}
+
+/** Minuten aller in dieser Woche eingelösten Tickets */
+export function bonusMinutesThisWeek(state: TicketState | null | undefined, now: Date): number {
+  const t = normalizeTickets(state, now);
+  return t.usedOn.reduce((sum, _d, i) => sum + minutesAt(t, i), 0);
 }
 
 /** Von Eltern überwiesene Zeit für den aktuellen Zeitraum */
@@ -202,7 +240,7 @@ export function bonusMinutesForPeriod(
 ): number {
   const ticketMinutes =
     mode === 'weekly'
-      ? normalizeTickets(tickets, now).usedOn.length * TICKET_MINUTES
+      ? bonusMinutesThisWeek(tickets, now)
       : bonusMinutesToday(tickets, now);
   return ticketMinutes + creditMinutes(mode, credits, now);
 }
@@ -226,15 +264,24 @@ export function redeemTicket(
   state: TicketState | null | undefined,
   now: Date,
   limitReached: boolean,
+  config: TicketConfig = { perWeek: TICKETS_PER_WEEK, minutes: TICKET_MINUTES },
 ): RedeemTicketResult {
   const current = normalizeTickets(state, now);
-  if (current.usedOn.length >= TICKETS_PER_WEEK) {
+  if (current.usedOn.length >= config.perWeek) {
     return { ok: false, reason: 'none-left' };
   }
   if (!limitReached) {
     return { ok: false, reason: 'limit-not-reached' };
   }
-  return { ok: true, state: { weekKey: current.weekKey, usedOn: [...current.usedOn, dateKey(now)] } };
+  const minutes = current.usedOn.map((_d, i) => minutesAt(current, i));
+  return {
+    ok: true,
+    state: {
+      weekKey: current.weekKey,
+      usedOn: [...current.usedOn, dateKey(now)],
+      minutes: [...minutes, config.minutes],
+    },
+  };
 }
 
 const WEEKDAYS = ['Sonntag', 'Montag', 'Dienstag', 'Mittwoch', 'Donnerstag', 'Freitag', 'Samstag'];

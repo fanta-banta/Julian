@@ -141,6 +141,9 @@ describe('Einrichtung', () => {
 
     // 7. Tickets
     expect(screen.getByText('Du bekommst 3 Tickets')).toBeTruthy();
+    await fireEvent.press(screen.getByText('5'));
+    await fireEvent.press(screen.getByText('15 Min.'));
+    expect(screen.getByText('Du bekommst 5 Tickets')).toBeTruthy();
     await fireEvent.press(screen.getByText('Verstanden, weiter'));
 
     // 8. Hinweis, Bestätigen erst nach Häkchen
@@ -158,6 +161,8 @@ describe('Einrichtung', () => {
     expect(pw).toBe(PW);
     expect(settings.mode).toBe('weekly');
     expect(settings.parentEmail).toBe('mama@gmx.de');
+    expect(settings.ticketsPerWeek).toBe(5);
+    expect(settings.ticketMinutes).toBe(15);
     expect(settings.limitMinutes).toBe(450);
     expect(settings.selection.packages).toEqual(['Instagram', 'TikTok', 'YouTube']);
     expect(settings.exceptions?.packages).toEqual(['YouTube']);
@@ -222,6 +227,23 @@ describe('Übersicht', () => {
     expect(grantBonus.mock.calls[0][1]).toBe(10);
     await waitFor(() => expect(screen.getByText('2 von 3 übrig')).toBeTruthy());
     expect(screen.getByText('40 Min. gesamt')).toBeTruthy();
+  });
+
+  test('eigene Tickets: 2 Stück à 20 Minuten', async () => {
+    const grantBonus = jest.fn(async (_p: EnforcementPlan, _m: number) => {});
+    const runtime = makeRuntime({ isLimitReached: async () => true, getUsedMinutes: async () => 30, grantBonus });
+    const alert = jest.spyOn(Dialog, 'alert');
+    await render(wrap(dash(runtime, { ...baseSettings, ticketsPerWeek: 2, ticketMinutes: 20 })));
+    await waitFor(() => expect(screen.getByText('2 von 2 übrig')).toBeTruthy());
+    await waitFor(() =>
+      expect(screen.getByRole('button', { name: 'Ticket einlösen (+20 Min.)' }).props.accessibilityState?.disabled).toBe(false),
+    );
+    await fireEvent.press(screen.getByText('Ticket einlösen (+20 Min.)'));
+    await act(async () => press(alert, 'Einlösen'));
+    await waitFor(() => expect(grantBonus).toHaveBeenCalledTimes(1));
+    expect(grantBonus.mock.calls[0][1]).toBe(20);
+    expect(grantBonus.mock.calls[0][0].bonusMinutes).toBe(20);
+    await waitFor(() => expect(screen.getByText('1 von 2 übrig')).toBeTruthy());
   });
 
   test('nach Ablauf der Sperre: ändern nur mit Bildschirmcode', async () => {

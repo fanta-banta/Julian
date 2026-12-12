@@ -10,10 +10,9 @@ import {
   normalizeTickets,
   redeemTicket,
   Settings,
-  TICKET_MINUTES,
+  ticketConfig,
   TicketState,
   ticketsLeft,
-  TICKETS_PER_WEEK,
 } from '../logic/rules';
 import { DEMO_CODE } from '../platform/demo';
 import { CodeLock } from '../pin';
@@ -130,7 +129,8 @@ export function Dashboard({
   const plan = makePlan(settings, tickets, credits, now);
   const allowed = plan.limitMinutes + plan.bonusMinutes;
   const fromParents = creditMinutes(settings.mode, credits, now);
-  const left = ticketsLeft(tickets, now);
+  const tcfg = ticketConfig(settings);
+  const left = ticketsLeft(tickets, now, tcfg.perWeek);
   const locked = isLocked(settings, now);
   const lockedUntil = new Date(settings.lockedUntil);
 
@@ -142,7 +142,7 @@ export function Dashboard({
       const c = await storage.loadCredits();
       // Erneut prüfen, damit niemand ein Ticket verschwendet
       const reached = await adapter.isLimitReached(makePlan(settings, t, c, current));
-      const result = redeemTicket(t, current, reached);
+      const result = redeemTicket(t, current, reached, tcfg);
       if (!result.ok) {
         Dialog.alert(
           'Ticket nicht eingelöst',
@@ -152,10 +152,10 @@ export function Dashboard({
         );
         return;
       }
-      await adapter.grantBonus(makePlan(settings, result.state, c, current), TICKET_MINUTES);
+      await adapter.grantBonus(makePlan(settings, result.state, c, current), tcfg.minutes);
       await storage.saveTickets(result.state);
       setTickets(result.state);
-      Dialog.alert('Ticket eingelöst', `Du hast jetzt ${TICKET_MINUTES} Minuten extra.`);
+      Dialog.alert('Ticket eingelöst', `Du hast jetzt ${tcfg.minutes} Minuten extra.`);
     } catch (e: any) {
       Dialog.alert('Das hat nicht geklappt', String(e?.message ?? e));
     } finally {
@@ -167,7 +167,7 @@ export function Dashboard({
   const confirmRedeem = () =>
     Dialog.alert(
       'Ticket einlösen?',
-      `Du bekommst ${TICKET_MINUTES} Minuten extra. Danach hast du diese Woche noch ${left - 1} ${left - 1 === 1 ? 'Ticket' : 'Tickets'}.`,
+      `Du bekommst ${tcfg.minutes} Minuten extra. Danach hast du diese Woche noch ${left - 1} ${left - 1 === 1 ? 'Ticket' : 'Tickets'}.`,
       [
         { text: 'Abbrechen', style: 'cancel' },
         { text: 'Einlösen', onPress: doRedeem },
@@ -235,17 +235,17 @@ export function Dashboard({
         <View style={local.cardHead}>
           <Text style={local.cardTitle}>Tickets</Text>
           <Text style={styles.muted}>
-            {left} von {TICKETS_PER_WEEK} übrig
+            {left} von {tcfg.perWeek} übrig
           </Text>
         </View>
-        <TicketIcons left={left} total={TICKETS_PER_WEEK} />
+        <TicketIcons left={left} total={tcfg.perWeek} minutes={tcfg.minutes} />
         <Text style={[styles.muted, local.status]}>
           {left > 0
-            ? `Jedes Ticket bringt ${TICKET_MINUTES} Minuten extra, sobald deine Zeit aufgebraucht ist.`
+            ? `Jedes Ticket bringt ${tcfg.minutes} Minuten extra, sobald deine Zeit aufgebraucht ist.`
             : 'Am Montag gibt es neue Tickets.'}
         </Text>
         <Button
-          label={`Ticket einlösen (+${TICKET_MINUTES} Min.)`}
+          label={`Ticket einlösen (+${tcfg.minutes} Min.)`}
           onPress={confirmRedeem}
           disabled={left < 1 || !limitReached}
           loading={redeeming}
