@@ -547,6 +547,18 @@ function SetCode({ value, onChange }: { value: string; onChange: (c: string) => 
       <Text style={local.codeLabel}>{stage === 'enter' ? `${length}-stelligen Code eingeben` : 'Code wiederholen'}</Text>
       <Text style={[local.codeError, !error && { opacity: 0 }]}>{error ?? ' '}</Text>
       <PinPad value={entry} onChange={type} length={length} />
+      {stage === 'repeat' && (
+        <Button
+          label="Neu beginnen"
+          variant="ghost"
+          onPress={() => {
+            setFirst('');
+            setEntry('');
+            setError(null);
+            setStage('enter');
+          }}
+        />
+      )}
     </View>
   );
 }

@@ -4,11 +4,17 @@ Expo-App (SDK 58, React Native, TypeScript), die die Bildschirmzeit junger Mensc
 
 ## Funktionen
 - Apps auswählen, die begrenzt werden (iPhone: Apples Auswahlliste, Android: Liste aller installierten Apps)
+- Name oder Spitzname des Kindes als erster Schritt der Einrichtung
 - Ausnahme-Apps, die nie gesperrt werden
 - Tageslimit **oder** Wochenguthaben (Montag–Sonntag, selbst einteilen)
-- 3 Tickets pro Woche, je +10 Minuten, einlösbar wenn die Zeit aufgebraucht ist
+- Tickets: 1–7 pro Woche, je 5–30 Minuten (Standard 3 × 10), einlösbar wenn die Zeit aufgebraucht ist.
+  Die Minuten landen auf dem Zeit-Konto und laufen nur, solange eine begrenzte App offen ist
+- Übersicht: verbraucht / Zeit-Konto / gesamt, Zeit pro App (Android)
+- Eigene Zeit für einzelne Apps (Android): bei der Einrichtung oder später im Eltern-Bereich
+- Eltern-Bereich (nur mit Code, jederzeit): eigene Zeit für einzelne Apps, ungenutzte Zeit auf den nächsten
+  Tag / die nächste Woche übertragen (höchstens ein ganzes Limit, Android)
 - Hinweis vor dem Bestätigen: Änderungen erst nach Ablauf der folgenden Woche (danach nur mit dem Bildschirmcode der Eltern)
-- Bildschirmcode: 6 Ziffern, legt ein Elternteil bei der Einrichtung fest (nach 5 Fehlversuchen 15 Min. Pause)
+- Bildschirmcode: 4–8 Ziffern (wählbar), legt ein Elternteil bei der Einrichtung fest (nach 5 Fehlversuchen 15 Min. Pause)
 - Notfall per E-Mail: Kind bittet um mehr Zeit, Eltern entscheiden von überall über einen Link (Server: Supabase, Versand: GMX). Einrichtung: siehe EINRICHTUNG-EMAIL.md
 - Notfall vor Ort: Elternteil wählt die Minuten und gibt am Handy des Kindes den Bildschirmcode ein
 - Tickets löst das Kind ohne Code selbst ein (für die Zeit, in der gerade kein Elternteil da ist)
@@ -26,7 +32,8 @@ Dafür braucht ihr:
    Bis zur Freigabe geht nur ein lokaler Build mit Xcode auf einem Mac.
 3. Die Team-ID in `app.json` unter `ios.appleTeamId` eintragen.
 
-iOS gibt keine Minutenzahlen an Apps heraus; die App zeigt nur „läuft“ / „aufgebraucht“.
+iOS gibt keine Minutenzahlen an Apps heraus; die App zeigt nur „läuft“ / „aufgebraucht“. Deshalb gibt es auf dem
+iPhone keine Zeit pro App, keine eigene Zeit für einzelne Apps und keinen Übertrag ungenutzter Zeit.
 
 ### Android
 Eigenes Modul `modules/screen-time-android`: Nutzungszugriff (zählt die Minuten), ein Hintergrunddienst prüft alle
@@ -37,7 +44,7 @@ zu installieren und zu testen. Für den Play Store muss die Nutzung dieser Berec
 ## Befehle
 ```bash
 npm install
-npm test                 # 43 automatische Tests (App)
+npm test                 # 61 automatische Tests (App)
 npx deno test supabase/functions/keinezeit/handler.test.ts   # 5 Tests (Server)
 npm run typecheck        # Typprüfung
 npx expo start           # Vorschau in Expo Go

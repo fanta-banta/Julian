@@ -322,7 +322,10 @@ export function Dashboard({
       </Card>
 
       <Card>
-        <Text style={local.cardTitle}>Zeit pro App</Text>
+        <View style={local.cardHead}>
+          <Text style={local.cardTitle}>Zeit pro App</Text>
+          {usage != null && <Text style={styles.muted}>{weekly ? 'diese Woche' : 'heute'}</Text>}
+        </View>
         {usage == null ? (
           <Text style={[styles.muted, local.status]}>
             Auf dem iPhone zeigt Apple die Minuten pro App nur in den Einstellungen unter Bildschirmzeit. Keine Zeit

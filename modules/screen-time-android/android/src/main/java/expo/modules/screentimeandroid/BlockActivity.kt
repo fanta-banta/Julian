@@ -34,7 +34,11 @@ class BlockActivity : Activity() {
       gravity = Gravity.CENTER
     })
     root.addView(TextView(this).apply {
-      text = "Deine Zeit für diese App ist aufgebraucht.\nNutz deine Zeit für etwas anderes – oder öffne Keine Zeit für ein Ticket oder den Notfallknopf."
+      // Eigene Zeit einer einzelnen App: Tickets helfen hier nicht, erst morgen gibt es neue Zeit.
+      text = if (intent?.getStringExtra(EXTRA_REASON) == REASON_APP_LIMIT)
+        "Die eigene Zeit für diese App ist für heute aufgebraucht.\nMorgen geht es weiter. Deine anderen Apps kannst du weiter nutzen."
+      else
+        "Deine Zeit für diese App ist aufgebraucht.\nNutz deine Zeit für etwas anderes – oder öffne Keine Zeit für ein Ticket oder den Notfallknopf."
       setTextColor(Color.parseColor("#E6DCC6"))
       setTextSize(TypedValue.COMPLEX_UNIT_SP, 16f)
       gravity = Gravity.CENTER
@@ -87,5 +91,19 @@ class BlockActivity : Activity() {
   override fun onBackPressed() {
     // Zurück führt nicht in die gesperrte App, sondern zum Startbildschirm.
     goHome()
+  }
+
+  // Die Sperre ist singleInstance: kommt ein neuer Grund (Gesamtzeit / einzelne App), Text neu aufbauen.
+  override fun onNewIntent(intent: Intent) {
+    super.onNewIntent(intent)
+    if (intent.getStringExtra(EXTRA_REASON) != this.intent?.getStringExtra(EXTRA_REASON)) {
+      setIntent(intent)
+      recreate()
+    }
+  }
+
+  companion object {
+    const val EXTRA_REASON = "keinezeit.reason"
+    const val REASON_APP_LIMIT = "appLimit"
   }
 }

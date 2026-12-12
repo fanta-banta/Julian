@@ -67,6 +67,7 @@ class BlockerService : Service() {
     }
     val now = System.currentTimeMillis()
     var block = false
+    var reason = "total"
 
     // 1. Gesamtlimit der begrenzten Apps (inkl. Tickets, Eltern-Zeit, Übertrag)
     if (rules != null) {
@@ -89,23 +90,26 @@ class BlockerService : Service() {
       dayTracker.update(RulesStore.startOfPeriodMillis("day"), now)
       val fg = dayTracker.foregroundPackage()
       val limit = if (fg != null) appLimits[fg] else null
-      if (fg != null && limit != null && dayTracker.usedMillis(setOf(fg), now) >= limit * 60_000L) block = true
+      if (fg != null && limit != null && dayTracker.usedMillis(setOf(fg), now) >= limit * 60_000L) {
+        block = true
+        reason = BlockActivity.REASON_APP_LIMIT
+      }
     }
 
     if (!block) return
     if (now - lastBlockLaunch < BLOCK_DEBOUNCE_MS) return
     lastBlockLaunch = now
-    showBlockScreen()
+    showBlockScreen(reason)
   }
 
-  private fun showBlockScreen() {
+  private fun showBlockScreen(reason: String) {
     // Ohne "Über anderen Apps einblenden" blockiert Android den Start aus dem Hintergrund.
     if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M && !Settings.canDrawOverlays(this)) {
       updateNotification("Limit erreicht – Berechtigung \"Über anderen Apps\" fehlt")
     }
     val intent = Intent(this, BlockActivity::class.java).addFlags(
       Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_NO_ANIMATION
-    )
+    ).putExtra(BlockActivity.EXTRA_REASON, reason)
     startActivity(intent)
   }
 

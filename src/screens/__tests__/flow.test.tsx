@@ -114,6 +114,10 @@ describe('Einrichtung', () => {
     await fireEvent.changeText(screen.getByLabelText('E-Mail eines Elternteils'), 'Mama@GMX.de');
     await typeCode('111111');
     expect(screen.getByText('Bitte nicht überall dieselbe Ziffer verwenden.')).toBeTruthy();
+    await typeCode('4829157');
+    expect(screen.getByText('Code wiederholen')).toBeTruthy();
+    await fireEvent.press(screen.getByText('Neu beginnen')); // zurück zur Eingabe, Länge wieder wählbar
+    expect(screen.getByText('6-stelligen Code eingeben')).toBeTruthy();
     await typeCode(PW);
     expect(screen.getByText('Code wiederholen')).toBeTruthy();
     await typeCode('482916');
@@ -311,6 +315,15 @@ describe('Eltern-Bereich', () => {
     expect(setAppLimits).toHaveBeenLastCalledWith([]);
     await fireEvent.press(screen.getByText('Fertig'));
     await waitFor(() => expect(screen.getByText('Zeit pro App')).toBeTruthy());
+  });
+
+  test('4-stelliger Code wird nach 4 Ziffern geprüft', async () => {
+    await storage.saveParentPassword('4829');
+    await render(wrap(dash(makeRuntime({ isLimitReached: async () => false, getUsedMinutes: async () => 5 }))));
+    await waitFor(() => expect(screen.getByText('Eltern-Bereich öffnen')).toBeTruthy());
+    await fireEvent.press(screen.getByText('Eltern-Bereich öffnen'));
+    await typeCode('4829');
+    await waitFor(() => expect(screen.getByText('Für Eltern')).toBeTruthy());
   });
 
   test('iPhone: ohne Minuten keine Einzel-Limits und kein Übertrag', async () => {

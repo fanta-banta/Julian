@@ -1,0 +1,48 @@
+# Änderungen an „Keine Zeit“
+
+Hier steht jede Änderung, damit du nachvollziehen kannst, was gemacht wurde. Die neuesten stehen oben.
+
+## 12.12.2026, Testlauf (während du im Gym warst)
+
+**Was ich getestet habe**
+- Alle 61 automatischen Tests (Einrichtung, Übersicht, Tickets, Notfall, E-Mail-Anfrage, Eltern-Bereich, Code-Sperre, Android-Anbindung).
+- Typprüfung für iPhone, Android und Web.
+- Die Vorschau im Browser komplett durchgeklickt: Einrichtung mit Tageslimit und mit Wochenguthaben,
+  Ausnahme-App, eigene Zeit für eine App, Ticket einlösen, Notfall per E-Mail (Eltern schenken 30 Min.),
+  Eltern-Bereich mit Code, eigene Zeit hinzufügen und entfernen, 4-stelliger Code. Keine Fehler in der Konsole.
+- Den Android-Code (Sperrbildschirm, Hintergrunddienst, Regeln, Zeitmessung) zum ersten Mal hier im Container
+  gegen Android 15 übersetzt: ohne Fehler. Die Datei mit der Verbindung zur App (ScreenTimeAndroidModule.kt)
+  braucht Expo und lässt sich nur beim richtigen APK-Build prüfen.
+
+**Was ich verbessert habe**
+1. **Sperrbildschirm bei eigener App-Zeit (Android):** Bisher stand dort immer „öffne Keine Zeit für ein Ticket“,
+   auch wenn nur die eigene Zeit einer einzelnen App abgelaufen war. Tickets helfen da aber nicht. Jetzt steht dort:
+   „Die eigene Zeit für diese App ist für heute aufgebraucht. Morgen geht es weiter. Deine anderen Apps kannst du
+   weiter nutzen.“ (Dateien: BlockActivity.kt, BlockerService.kt)
+2. **Zeit pro App:** Die Karte sagt jetzt dazu, ob die Minuten von „heute“ oder „diese Woche“ sind. Beim
+   Wochenguthaben war das vorher unklar. (Dashboard.tsx)
+3. **Code festlegen:** Beim Schritt „Code wiederholen“ gibt es jetzt „Neu beginnen“. Vorher kam man nur durch
+   eine absichtlich falsche Eingabe zurück, zum Beispiel um eine andere Ziffernanzahl zu wählen. (Onboarding.tsx)
+4. **Neue Tests:** 4-stelliger Code entsperrt nach 4 Ziffern, „Neu beginnen“ beim Code.
+5. **README** auf den aktuellen Stand gebracht (Code 4–8 Ziffern, Tickets frei wählbar, Zeit-Konto,
+   Eltern-Bereich, was auf dem iPhone nicht geht).
+
+**Was mir aufgefallen ist, aber eine Entscheidung von dir braucht (nicht geändert)**
+- Ist die eigene Zeit einer App aufgebraucht (z. B. TikTok 30 Min.), können weder Tickets noch die Eltern
+  (Notfallknopf) diese App für heute wieder freigeben. Soll Eltern-Zeit auch eigene App-Zeiten verlängern?
+- In der Zusammenfassung stehen unter „Begrenzte Apps“ auch Apps, die danach als Ausnahme gewählt wurden
+  (sie stehen zusätzlich unter „Ohne Limit“). Das ist richtig, liest sich aber doppelt.
+
+## 12.12.2026, neue Funktionen (vormittags)
+- Roboter mit Sprechblase eingebaut und auf deinen Wunsch wieder entfernt.
+- Einrichtung beginnt mit „Wie heißt du?“ (Name oder Spitzname, Pflicht).
+- Bildschirmcode: Eltern wählen 4, 5, 6, 7 oder 8 Ziffern.
+- Übersicht zeigt Verbraucht, Zeit-Konto und Gesamt, dazu eine Karte „Zeit-Konto“ (Tickets, Eltern, gespart)
+  und eine Karte „Zeit pro App“.
+- Zeit-Konto: Ticket-Minuten laufen nur, solange eine begrenzte App offen ist, und halten beim Schließen an.
+- Eltern-Bereich (nur mit Code, auch während der Sperrfrist): ungenutzte Zeit auf den nächsten Tag bzw. die
+  nächste Woche übertragen (höchstens ein ganzes Limit) und eigene Zeit für einzelne Apps.
+- Neuer Einrichtungsschritt „Zeit für einzelne Apps“ direkt nach dem Limit, plus Knopf
+  „Zeit für einzelne Apps festlegen“ auf der Übersicht.
+- Tickets bei der Einrichtung frei wählbar: 1–7 pro Woche, 5/10/15/20/30 Minuten.
+- Nur Android: Zeit pro App, eigene App-Zeiten und Übertrag (das iPhone gibt keine Minuten an Apps heraus).
